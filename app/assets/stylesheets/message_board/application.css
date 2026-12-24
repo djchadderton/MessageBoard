@@ -1012,6 +1012,7 @@ body.mb-standalone {
 }
 
 .mb-composer {
+  position: relative;
   border: 1px solid var(--mb-border-strong);
   border-radius: var(--mb-radius);
   background: var(--mb-surface);
@@ -1021,6 +1022,91 @@ body.mb-standalone {
 .mb-composer:focus-within {
   border-color: var(--mb-accent);
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.mb-composer__field {
+  position: relative;
+}
+
+.mb-composer__mentions {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + 8px);
+  left: 10px;
+  z-index: 20;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--mb-border-strong);
+  border-radius: var(--mb-radius);
+  background: var(--mb-surface);
+  box-shadow: 0 12px 32px rgba(31, 36, 48, 0.16);
+}
+
+.mb-composer__mentions[hidden] {
+  display: none;
+}
+
+.mb-composer__mention-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mb-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mb-composer__mention-option:hover,
+.mb-composer__mention-option.is-active {
+  background: var(--mb-accent-soft);
+}
+
+.mb-composer__mention-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #dce9e6;
+  color: #185c54;
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.mb-composer__mention-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.mb-composer__mention-name,
+.mb-composer__mention-handle {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.mb-composer__mention-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.mb-composer__mention-handle {
+  color: var(--mb-muted);
+  font-size: 0.76rem;
+}
+
+.mb-composer__mention-status {
+  padding: 9px 10px;
+  color: var(--mb-muted);
+  font-size: 0.82rem;
 }
 
 .mb-composer__input {

@@ -68,17 +68,34 @@
 
     <% unless @channel.archived? %>
       <div class="mb-composer-wrap">
-        <%= form_with model: @message, url: channel_messages_path(@channel), method: :post, class: "mb-composer" do |form| %>
-          <%= form.label :body, "Message ##{@channel.name}", class: "mb-sr-only" %>
-          <%= form.text_area :body,
-                rows: 2,
-                required: true,
-                maxlength: MessageBoard::Message::MAX_BODY_LENGTH,
-                placeholder: "Message ##{@channel.name}",
-                class: "mb-composer__input",
-                data: { composer: "input" } %>
+        <%= form_with model: @message,
+              url: channel_messages_path(@channel),
+              method: :post,
+              class: "mb-composer",
+              data: { mb_mention_url: channel_mention_suggestions_path(@channel) } do |form| %>
+          <div class="mb-composer__field">
+            <%= form.label :body, "Message ##{@channel.name}", class: "mb-sr-only" %>
+            <%= form.text_area :body,
+                  rows: 2,
+                  required: true,
+                  maxlength: MessageBoard::Message::MAX_BODY_LENGTH,
+                  placeholder: "Message ##{@channel.name}",
+                  class: "mb-composer__input",
+                  data: { composer: "input" },
+                  aria: {
+                    autocomplete: "list",
+                    controls: "mb-composer-mentions",
+                    expanded: "false"
+                  } %>
+            <div class="mb-composer__mentions"
+                 id="mb-composer-mentions"
+                 data-mb-mention-menu
+                 role="listbox"
+                 aria-label="Mention suggestions"
+                 hidden></div>
+          </div>
           <div class="mb-composer__actions">
-            <span class="mb-composer__hint">Up to <%= MessageBoard::Message::MAX_BODY_LENGTH %> characters · Use @username or @channel to tag</span>
+            <span class="mb-composer__hint">Up to <%= MessageBoard::Message::MAX_BODY_LENGTH %> characters · Use @username or @channel to tag · Enter or Shift+Enter sends</span>
             <%= form.submit "Send", class: "mb-button mb-button--primary" %>
           </div>
         <% end %>

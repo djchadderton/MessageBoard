@@ -23,6 +23,8 @@ The current walkthrough scope covers the chat foundation:
 - Global channel administration through `admin_check`: global admins can search the configured `user_directory` to add people to any channel in their workspace and remove members from any channel
 - Channel members and public-channel viewers can see the member list; no per-channel admin or role membership is stored
 - Tagging people in messages with `@handle` (matching the host `mention_handle`) or `@channel` to tag every current channel member, with mention highlighting and a "Tagged you" marker
+- `@` mention autocomplete in the message composer, backed by current channel members and the tenant-scoped host directory, with keyboard navigation and suggestion insertion
+- Pressing Enter or Shift-Enter in the message composer submits the message (while mention suggestions are open, Enter selects the active suggestion)
 - Per-channel unread message and unread tagged-message badges in the sidebar and channel cards, plus overall unread and tagged totals in the sidebar
 - A host API, `MessageBoard.unread_counts_for(user)`, that returns overall unread and unread tagged message counts for a host user in a workspace
 - A channel timeline showing the latest 50 root messages in chronological order, plus message posting
@@ -31,7 +33,7 @@ The current walkthrough scope covers the chat foundation:
 - Engine-owned tables prefixed `message_board_`
 - A Rails installer that writes the initializer, copies migrations, and mounts the engine
 
-The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are now created and surfaced as tagged-message indicators, but there is no realtime transport, mention autocomplete picker, or dedicated mentions inbox yet. There is no Action Cable realtime layer, search, or file attachments. The sample app has Turbo and Stimulus wired through importmap, but the engine forms work as ordinary HTTP requests and do not depend on JavaScript.
+The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are created and surfaced as tagged-message indicators, with `@` autocomplete in the composer, but there is no realtime transport or dedicated mentions inbox yet. There is no Action Cable realtime layer, search, or file attachments. The sample app has Turbo and Stimulus wired through importmap, but the engine forms work as ordinary HTTP requests; JavaScript progressively enhances the composer with mention suggestions and keyboard submission.
 
 ## Authentication and host boundary
 
@@ -69,6 +71,7 @@ Host user IDs are stored as strings in the engine tables. Integer and UUID prima
 
 - Mention syntax is `@handle` using the host's `mention_handle` (for example `@bob`), plus `@channel` to tag every current visible member of the channel. Matching is case-insensitive, and `channel` is reserved for the channel-wide tag.
 - Mentioning yourself, duplicate handles, and unknown handles are ignored. Tags of current channel members resolve without a directory; other `@handle` tags resolve through the tenant-scoped `user_directory`.
+- Typing `@` in the composer searches current channel members and, when present, the tenant-scoped `user_directory`; `@channel` is always offered first. Suggestions can be chosen with Arrow keys plus Enter/Tab or by clicking, and inserting a suggestion completes the `@handle` token in place.
 - Each tagged message stores one mention row per tagged host user. `@channel` fans out to the channel's current members at post time, so members added later do not receive retroactive tags. Non-members of public channels do not receive unread or tagged notifications.
 - Unread counts use each membership's read cursor. Opening a channel marks its history read and clears both its unread and tagged counts. Deleted messages are excluded, and the author's own messages do not count as unread.
 - The sidebar and channel cards show an unread message badge and a separate `@` tagged badge per channel. The sidebar header also shows overall unread and tagged totals whenever anything is unread.
@@ -90,10 +93,11 @@ counts = MessageBoard.unread_counts_for(current_user, context: current_account)
 
 ### Using the host layout
 
-The default standalone layout needs no host layout integration. If you set `config.layout = "application"` to reuse the host layout, remember that the layout is rendered by an engine controller: host route helpers are not automatically available and `root_path` resolves against engine routes. The sample app's `sample_app/app/helpers/application_helper.rb` shows one approach: define small helpers that build host paths from `Rails.application.routes.url_helpers`, and include the engine stylesheet with:
+The default standalone layout needs no host layout integration. If you set `config.layout = "application"` to reuse the host layout, remember that the layout is rendered by an engine controller: host route helpers are not automatically available and `root_path` resolves against engine routes. The sample app's `sample_app/app/helpers/application_helper.rb` shows one approach: define small helpers that build host paths from `Rails.application.routes.url_helpers`, and include the engine stylesheet and composer script with:
 
 ```erb
 <%= stylesheet_link_tag "message_board/application" %>
+<%= javascript_include_tag "message_board/application", defer: true %>
 ```
 
 ## Installing in a host app
@@ -167,7 +171,7 @@ Open <http://localhost:3000>. The seeded accounts are:
 | `bob` | `password` | Member |
 | `carol` | `password` | Member |
 
-Sign in as different users in separate browser windows to try public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
+Sign in as different users in separate browser windows to try public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, typing `@` for mention autocomplete, sending with Enter or Shift-Enter, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
 
 ## Running the tests
 
@@ -182,7 +186,7 @@ The suite covers:
 
 - Configuration defaults and host resolver behavior, including UUID-style identifiers
 - Workspace, channel, membership, message, reaction, and mention validations and scopes
-- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, tagging with `@handle`/`@channel`, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, and HTML/XSS escaping
+- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, and HTML/XSS escaping
 - Installer generation, custom options, idempotence, invalid option handling, and migration copying
 
 The sample app also has a smoke test that can be run independently:
@@ -202,6 +206,7 @@ The engine tests run from the root and use `sample_app`'s test database and copi
 - `app/controllers/message_board/` — engine controllers and host adapter integration
 - `app/views/message_board/` and `app/views/layouts/message_board/` — standalone UI
 - `app/assets/stylesheets/message_board/` — namespaced engine styles
+- `app/assets/javascripts/message_board/` — progressive-enhancement composer script (mention autocomplete and keyboard send)
 - `config/routes.rb` — engine routes
 - `db/migrate/` — canonical engine migration
 - `sample_app/` — runnable sample host application and its own test

@@ -38,4 +38,4 @@ bin/rails generate message_board:install chat
 bin/rails test
 ```
 
-The smoke test signs in through the host session, creates a channel, posts a message, and signs out. The main engine test suite lives at the repository root and boots this sample app as its test host.
+The smoke test signs in through the host session, creates a channel, posts a message, adds and promotes a channel member through the `user_directory` picker, and signs out. The main engine test suite lives at the repository root and boots this sample app as its test host.

@@ -688,6 +688,118 @@ body.mb-standalone {
   text-transform: uppercase;
 }
 
+.mb-role-pill--member {
+  background: #ecebe5;
+  color: var(--mb-ink-soft);
+}
+
+/* Channel member management */
+
+.mb-member-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.mb-member-search__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--mb-border-strong);
+  border-radius: var(--mb-radius-small);
+  background: var(--mb-surface);
+  color: var(--mb-ink);
+  font: inherit;
+  line-height: 1.4;
+}
+
+.mb-member-search__input:focus {
+  border-color: var(--mb-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.mb-member-results__heading {
+  margin: 18px 0 8px;
+  color: var(--mb-ink-soft);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.mb-member-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius);
+  background: var(--mb-surface);
+  overflow: hidden;
+}
+
+.mb-member-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--mb-border);
+}
+
+.mb-member-row:first-child {
+  border-top: 0;
+}
+
+.mb-member-row__identity {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.mb-member-row__name {
+  display: block;
+  color: var(--mb-ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.mb-member-row__handle {
+  display: block;
+  color: var(--mb-muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.mb-member-row__role {
+  flex: none;
+}
+
+.mb-member-row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mb-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #ead9a6;
+  border-radius: var(--mb-radius-small);
+  background: #fff9e8;
+  color: #7a5200;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.mb-notice code {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 /* Timeline */
 
 .mb-timeline {
@@ -1130,6 +1242,11 @@ body.mb-standalone {
 
   .mb-channel-actions {
     margin-left: auto;
+  }
+
+  .mb-member-row__actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .mb-timeline {

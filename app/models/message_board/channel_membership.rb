@@ -20,6 +20,10 @@ module MessageBoard
       role == "admin"
     end
 
+    def last_admin?
+      admin? && channel.memberships.admin.where.not(id: id).none?
+    end
+
     # Root messages written by someone else after the read cursor. Thread
     # replies are counted separately once threading is implemented.
     def unread_count

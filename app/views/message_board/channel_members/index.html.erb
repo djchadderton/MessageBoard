@@ -1,0 +1,164 @@
+<% content_for :title, "Members · ##{@channel.name}" %>
+
+<div class="mb-shell">
+  <%= render "message_board/channels/sidebar" %>
+
+  <main class="mb-main">
+    <div class="mb-page">
+      <%= render "message_board/shared/flash" %>
+
+      <header class="mb-page-header">
+        <div>
+          <p class="mb-eyebrow">
+            <span aria-hidden="true"><%= @channel.private_channel? ? "🔒" : "#" %></span>
+            <%= @channel.name %>
+          </p>
+          <h1>Channel members</h1>
+          <p class="mb-page-header__lede">
+            <%= @channel.private_channel? ? "Private channel" : "Public channel" %>
+            <span aria-hidden="true">·</span>
+            <%= pluralize(@memberships.size, "member") %>. Channel admins can add people, change roles, and remove members.
+          </p>
+        </div>
+        <div class="mb-channel-actions">
+          <%= link_to "Back to channel", channel_path(@channel), class: "mb-button mb-button--secondary" %>
+        </div>
+      </header>
+
+      <% if @membership.admin? %>
+        <section class="mb-section" aria-labelledby="add-members-heading">
+          <div class="mb-section__heading">
+            <h2 id="add-members-heading">Add people</h2>
+          </div>
+
+          <% if @directory_configured %>
+            <%= form_with url: channel_members_path(@channel), method: :get, class: "mb-member-search" do |form| %>
+              <%= form.label :q, "Search people", class: "mb-sr-only" %>
+              <%= form.search_field :q,
+                    value: @query,
+                    placeholder: "Search by name or username",
+                    autocomplete: "off",
+                    class: "mb-member-search__input" %>
+              <%= form.submit "Search", class: "mb-button mb-button--secondary" %>
+            <% end %>
+
+            <% if @query.present? %>
+              <h3 class="mb-member-results__heading">Search results for “<%= @query %>”</h3>
+
+              <% if @search_results.any? %>
+                <ul class="mb-member-list mb-member-list--results">
+                  <% @search_results.each do |user| %>
+                    <% result_id = MessageBoard::Host.user_id_for(user) %>
+                    <% result_name = MessageBoard::Host.display_name(user) %>
+                    <% result_handle = MessageBoard::Host.mention_handle(user) %>
+                    <li class="mb-member-row">
+                      <span class="mb-avatar" aria-hidden="true"><%= chat_initials(result_name) %></span>
+                      <div class="mb-member-row__identity">
+                        <span class="mb-member-row__name"><%= result_name %></span>
+                        <% if result_handle.present? %>
+                          <span class="mb-member-row__handle">@<%= result_handle %></span>
+                        <% end %>
+                      </div>
+                      <div class="mb-member-row__actions">
+                        <%= button_to "Add",
+                              channel_members_path(@channel),
+                              method: :post,
+                              params: { user_id: result_id },
+                              class: "mb-button mb-button--secondary mb-button--small",
+                              form: { class: "mb-inline-form" } %>
+                      </div>
+                    </li>
+                  <% end %>
+                </ul>
+              <% else %>
+                <p class="mb-section__empty">No people outside this channel matched “<%= @query %>”.</p>
+              <% end %>
+            <% end %>
+          <% else %>
+            <div class="mb-notice" role="status">
+              <% if @directory_error.present? %>
+                <%= @directory_error %>
+              <% else %>
+                Adding channel members requires <code>MessageBoard.config.user_directory</code>. Configure a
+                lambda that returns only the users in the current user's workspace or tenant.
+              <% end %>
+            </div>
+          <% end %>
+        </section>
+      <% end %>
+
+      <section class="mb-section" aria-labelledby="members-heading">
+        <div class="mb-section__heading">
+          <h2 id="members-heading">Members</h2>
+          <span class="mb-count"><%= @memberships.size %></span>
+        </div>
+
+        <ul class="mb-member-list">
+          <% @memberships.each do |membership| %>
+            <% member_user = chat_user(membership.user_id) %>
+            <% member_name = chat_user_name(membership.user_id) %>
+            <% member_handle = member_user ? MessageBoard::Host.mention_handle(member_user) : nil %>
+            <% is_current_user = membership.user_id == chat_current_user_id %>
+            <% sole_admin = membership.admin? && @admin_count == 1 %>
+            <li class="mb-member-row" id="member-<%= membership.id %>">
+              <span class="mb-avatar" aria-hidden="true"><%= chat_initials(member_name) %></span>
+              <div class="mb-member-row__identity">
+                <span class="mb-member-row__name">
+                  <%= member_name %>
+                  <% if is_current_user %><span class="mb-muted">(you)</span><% end %>
+                </span>
+                <% if member_handle.present? %>
+                  <span class="mb-member-row__handle">@<%= member_handle %></span>
+                <% end %>
+              </div>
+              <div class="mb-member-row__role">
+                <% if membership.admin? %>
+                  <span class="mb-role-pill">Admin</span>
+                <% else %>
+                  <span class="mb-role-pill mb-role-pill--member">Member</span>
+                <% end %>
+              </div>
+
+              <% if @membership.admin? %>
+                <div class="mb-member-row__actions">
+                  <% if membership.admin? %>
+                    <% if @admin_count > 1 %>
+                      <%= button_to "Demote to member",
+                            channel_member_path(@channel, membership),
+                            method: :patch,
+                            params: { role: "member" },
+                            class: "mb-button mb-button--secondary mb-button--small",
+                            form: { class: "mb-inline-form" } %>
+                    <% end %>
+                  <% else %>
+                    <%= button_to "Promote to admin",
+                          channel_member_path(@channel, membership),
+                          method: :patch,
+                          params: { role: "admin" },
+                          class: "mb-button mb-button--secondary mb-button--small",
+                          form: { class: "mb-inline-form" } %>
+                  <% end %>
+
+                  <% if sole_admin %>
+                    <span class="mb-muted">Last admin</span>
+                  <% else %>
+                    <%= button_to is_current_user ? "Leave channel" : "Remove",
+                          channel_member_path(@channel, membership),
+                          method: :delete,
+                          class: "mb-button mb-button--ghost mb-button--small",
+                          form: {
+                            class: "mb-inline-form",
+                            data: {
+                              turbo_confirm: is_current_user ? "Leave ##{@channel.name}?" : "Remove #{member_name} from ##{@channel.name}?"
+                            }
+                          } %>
+                  <% end %>
+                </div>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>

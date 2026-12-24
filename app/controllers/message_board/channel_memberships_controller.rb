@@ -23,7 +23,7 @@ module MessageBoard
     end
 
     def destroy
-      if @membership.admin? && @channel.memberships.admin.count <= 1
+      if @membership.last_admin?
         redirect_to channel_path(@channel), alert: "Promote another admin before leaving ##{@channel.name}.", status: :see_other
       else
         @membership.destroy!

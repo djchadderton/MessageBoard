@@ -71,6 +71,21 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
     assert_nil membership.reload.last_read_message_id
   end
 
+  test "last_admin? is true only for the sole remaining admin" do
+    alice_membership = @channel.membership_for(@alice.id)
+    bob_membership = add_member(@channel, @bob)
+
+    assert alice_membership.last_admin?
+    assert_not bob_membership.last_admin?
+
+    bob_membership.update!(role: "admin")
+    assert_not alice_membership.reload.last_admin?
+    assert_not bob_membership.reload.last_admin?
+
+    alice_membership.destroy!
+    assert bob_membership.reload.last_admin?
+  end
+
   test "hidden memberships are excluded from the visible scope" do
     visible_membership = add_member(@channel, @bob)
     hidden_member = create_host_user(username: "hidden-member", name: "Hidden")

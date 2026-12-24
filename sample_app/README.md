@@ -13,7 +13,7 @@ bin/rails server
 
 Visit <http://localhost:3000>. The engine redirects unauthenticated visitors to `/login`. Seeded accounts (password `password` for all):
 
-- `alice` — Alice Rivera, host admin
+- `alice` — Alice Rivera, global admin
 - `bob` — Bob Chen
 - `carol` — Carol Williams
 
@@ -38,4 +38,4 @@ bin/rails generate message_board:install chat
 bin/rails test
 ```
 
-The smoke test signs in through the host session, creates a channel, posts a message, adds and promotes a channel member through the `user_directory` picker, and signs out. The main engine test suite lives at the repository root and boots this sample app as its test host.
+The smoke test signs in as a global admin through the host session, creates a channel, posts a message, adds and removes a channel member through the `user_directory` picker, and signs out. The main engine test suite lives at the repository root and boots this sample app as its test host.

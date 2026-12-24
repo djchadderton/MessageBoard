@@ -37,12 +37,12 @@ module MessageBoardTestHelpers
 
   def create_channel(workspace:, name:, creator:, kind: "public", topic: nil)
     channel = workspace.channels.create!(name: name, kind: kind, topic: topic, created_by_id: creator.id.to_s)
-    channel.memberships.create!(user_id: creator.id.to_s, role: "admin")
+    channel.memberships.create!(user_id: creator.id.to_s)
     channel
   end
 
-  def add_member(channel, user, role: "member", last_read_message_id: nil)
-    channel.memberships.create!(user_id: user.id.to_s, role: role, last_read_message_id: last_read_message_id)
+  def add_member(channel, user, last_read_message_id: nil)
+    channel.memberships.create!(user_id: user.id.to_s, last_read_message_id: last_read_message_id)
   end
 
   def with_message_board_config(new_config)

@@ -37,5 +37,8 @@ MessageBoard.configure do |config|
   # config.display_name = ->(user) { user.name.presence || user.email }
   # config.mention_handle = ->(user) { user.username.presence || "user-#{user.id}" }
   # config.avatar_url = ->(user) { user.avatar_url }
+
+  # Global admins can manage channel membership for any channel in the
+  # workspace. This is not a per-channel role.
   # config.admin_check = ->(user) { user.admin? }
 end

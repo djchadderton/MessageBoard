@@ -27,9 +27,6 @@
       </div>
 
       <div class="mb-channel-actions">
-        <% if @membership.admin? %>
-          <span class="mb-role-pill">Admin</span>
-        <% end %>
         <%= link_to "Members", channel_members_path(@channel), class: "mb-button mb-button--ghost mb-button--small" %>
         <%= button_to "Leave channel", channel_membership_path(@channel), method: :delete,
               class: "mb-button mb-button--ghost mb-button--small",

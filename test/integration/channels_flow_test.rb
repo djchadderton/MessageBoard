@@ -30,7 +30,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-empty h3", "No conversations yet"
   end
 
-  test "a user can create a public channel and becomes its admin" do
+  test "a user can create a public channel and becomes its first member" do
     sign_in_as @alice
 
     assert_difference -> { MessageBoard::Channel.count } => 1,
@@ -46,14 +46,14 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_equal "product-design", channel.name
     assert_equal "Ship the next release", channel.topic
     assert_equal @alice.id.to_s, channel.created_by_id
-    assert_equal "admin", membership.role
+    assert_not membership.respond_to?(:role)
     assert_redirected_to chat_paths.channel_path(channel)
 
     follow_redirect!
     assert_response :success
     assert_select ".mb-flash--notice", /Channel created/
     assert_select "h1.mb-channel-title", /product-design/
-    assert_select ".mb-role-pill", "Admin"
+    assert_select ".mb-role-pill", count: 0
     assert_select ".mb-sidebar .mb-channel-link.is-active", /product-design/
   end
 
@@ -115,7 +115,6 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     post chat_paths.channel_membership_path(channel)
     assert_redirected_to chat_paths.channel_path(channel)
     membership = channel.membership_for(@bob.id)
-    assert_equal "member", membership.role
     assert_equal channel.messages.maximum(:id), membership.last_read_message_id
     assert_equal 0, membership.unread_count
 
@@ -196,28 +195,19 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_no_match "host-admin-cannot-see", response.body
   end
 
-  test "the last channel admin cannot leave" do
-    channel = create_channel(workspace: @workspace, name: "no-orphans", creator: @alice)
-    sign_in_as @alice
-
-    delete chat_paths.channel_membership_path(channel)
-
-    assert_redirected_to chat_paths.channel_path(channel)
-    follow_redirect!
-    assert_select ".mb-flash--alert", /Promote another admin before leaving/
-    assert channel.member?(@alice.id)
-  end
-
-  test "an admin can leave after another member is promoted" do
-    channel = create_channel(workspace: @workspace, name: "two-admins", creator: @alice)
-    add_member(channel, @bob, role: "admin")
+  test "the only member can leave and the channel remains without an admin" do
+    channel = create_channel(workspace: @workspace, name: "no-required-admin", creator: @alice)
     sign_in_as @alice
 
     delete chat_paths.channel_membership_path(channel)
 
     assert_redirected_to chat_paths.channels_path
     assert_not channel.member?(@alice.id)
-    assert channel.admin?(@bob.id)
+    assert_equal 0, channel.memberships.count
+    assert MessageBoard::Channel.exists?(channel.id)
+    follow_redirect!
+    assert_response :success
+    assert_select ".mb-flash--notice", /You left #no-required-admin/
   end
 
   test "a regular member can leave and the channel disappears from their sidebar" do

@@ -674,25 +674,6 @@ body.mb-standalone {
   gap: 8px;
 }
 
-.mb-role-pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--mb-accent-soft);
-  color: var(--mb-accent-strong);
-  font-size: 0.7rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.mb-role-pill--member {
-  background: #ecebe5;
-  color: var(--mb-ink-soft);
-}
-
 /* Channel member management */
 
 .mb-member-search {
@@ -769,10 +750,6 @@ body.mb-standalone {
   color: var(--mb-muted);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
-}
-
-.mb-member-row__role {
-  flex: none;
 }
 
 .mb-member-row__actions {

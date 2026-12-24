@@ -17,10 +17,10 @@ The current walkthrough scope covers the chat foundation:
 
 - A workspace resolved lazily from a host-defined workspace key, with all engine data scoped to it
 - A channel directory with your channels, public channel discovery, and unread badges
-- Creating public and private channels; the creator becomes the channel admin
-- Joining public channels (with a preview page for non-members), leaving channels, and guarding against leaving a channel with no admin
-- Channel member management: members can view the member list, while channel admins can search the configured `user_directory` to add people, promote members to admin, demote admins back to members, and remove members
-- Last-admin protection covers leaving, demoting, and removing: a channel always keeps at least one channel admin
+- Creating public and private channels; the creator joins as the first regular member
+- Joining public channels (with a preview page for non-members) and leaving channels; any member can leave, and channels may have zero members because they do not require a channel admin
+- Global channel administration through `admin_check`: global admins can search the configured `user_directory` to add people to any channel in their workspace and remove members from any channel
+- Channel members can view the member list; no per-channel admin or role membership is stored
 - A channel timeline showing the latest 50 root messages in chronological order, plus message posting
 - Archived channels remain readable by members but are read-only and cannot be discovered or joined
 - HTML-escaped message rendering and graceful handling of deleted host users ("Former member")
@@ -44,7 +44,7 @@ MessageBoard does not ship login, signup, password reset, sessions, or a user mo
 | `display_name` | Inspects `full_name`, `name`, `display_name`, `username`, `login`, `email` | Name shown on messages and avatars. |
 | `mention_handle` | Inspects `username`, `handle`, `login`, then falls back to `user-<id>` | Handle used for mentions. |
 | `avatar_url` | `->(_user) { nil }` | Optional avatar URL. |
-| `admin_check` | `->(_user) { false }` | Host workspace-admin flag. It does not grant access to private channels. |
+| `admin_check` | `->(_user) { false }` | Global admin flag. Global admins can manage channel membership for channels in their workspace, including private channels. It does not grant read/post access to private channel timelines unless the admin is also a channel member. |
 | `user_directory` | `nil` | Optional lambda `->(query, current_user) { ... }` returning host users for pickers. It must be scoped to the current user's tenant/workspace. Required for adding channel members; without it the member page explains how to configure it. |
 
 Host user IDs are stored as strings in the engine tables. Integer and UUID primary keys both work because the identifier is converted with `to_s`; nothing in the engine assumes the host table name or key type. Deleting a host user does not delete their messages, which continue to render as "Former member".
@@ -53,10 +53,10 @@ Host user IDs are stored as strings in the engine tables. Integer and UUID prima
 
 - All engine endpoints require `MessageBoard::Host.current_user` to return a user. If the host `ApplicationController` already redirects unauthenticated requests, that redirect runs first; otherwise the engine responds with `401 Unauthorized`.
 - Public channels are listed in discovery and can be joined by any signed-in member of the workspace.
-- Private channels are visible only to their members. Host admin status does not bypass channel membership.
-- Reading a channel timeline, posting a message, or viewing the member list requires an active channel membership.
-- Only channel admins can add members, change channel roles, or remove members. Host admin status does not grant channel-admin powers.
-- Members are added as regular members (new members start with existing history marked read) and can later be promoted. The last channel admin cannot be demoted, removed, or leave until another admin is promoted.
+- Private channels are visible only to their members, and global admin status does not bypass channel membership for reading or posting messages.
+- Reading a channel timeline or posting a message requires an active channel membership. Viewing the member list requires channel membership or global admin status.
+- Admins are global, resolved through `MessageBoard.config.admin_check`; there is no per-channel admin role. Only global admins can add or remove channel members. They can do so for any channel in their workspace, including private channels they have not joined.
+- Members are added as regular members with existing history marked read. Channels do not require an admin member, and any member can leave even if they are the last member.
 - Channels and memberships are always looked up through the workspace resolved from the host context, so another workspace's channels return `404`.
 
 ### Using the host layout
@@ -134,11 +134,11 @@ Open <http://localhost:3000>. The seeded accounts are:
 
 | Username | Password | Role |
 | --- | --- | --- |
-| `alice` | `password` | Host admin |
+| `alice` | `password` | Global admin |
 | `bob` | `password` | Member |
 | `carol` | `password` | Member |
 
-Sign in as different users in separate browser windows to try public channel discovery, private channel isolation, joining, unread badges, posting messages, and leaving channels. As a channel admin, open `Members` from the channel header to search for people, add members, promote or demote admins, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
+Sign in as different users in separate browser windows to try public channel discovery, private channel isolation, joining, unread badges, posting messages, and leaving channels. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
 
 ## Running the tests
 
@@ -153,7 +153,7 @@ The suite covers:
 
 - Configuration defaults and host resolver behavior, including UUID-style identifiers
 - Workspace, channel, membership, message, reaction, and mention validations and scopes
-- Integration flows: host login redirect, channel creation, public discovery and join, private channel denial including host-admin denial, member listing and directory search, adding members, promoting and demoting admins, removing members, last-admin protection for leaving/demoting/removing, missing-directory and unknown-user handling, archived read-only channels, unread tracking, workspace isolation, and HTML/XSS escaping
+- Integration flows: host login redirect, channel creation, public discovery and join, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, workspace isolation, and HTML/XSS escaping
 - Installer generation, custom options, idempotence, invalid option handling, and migration copying
 
 The sample app also has a smoke test that can be run independently:

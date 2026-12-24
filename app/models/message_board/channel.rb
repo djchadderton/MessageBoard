@@ -50,9 +50,6 @@ module MessageBoard
       memberships.exists?(user_id: user_id.to_s)
     end
 
-    def admin?(user_id)
-      memberships.exists?(user_id: user_id.to_s, role: "admin")
-    end
 
     private
 

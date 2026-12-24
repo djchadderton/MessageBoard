@@ -10,11 +10,18 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
     @channel = create_channel(workspace: @workspace, name: "membership-room", creator: @alice)
   end
 
-  test "a new membership defaults to the member role" do
+  test "user ids are normalized to strings" do
+    membership = @channel.memberships.create!(user_id: @bob.id)
+
+    assert_equal @bob.id.to_s, membership.user_id
+  end
+
+  test "memberships do not store per-channel roles" do
     membership = add_member(@channel, @bob)
 
-    assert_equal "member", membership.role
-    assert_not membership.admin?
+    assert_not MessageBoard::ChannelMembership.column_names.include?("role")
+    assert_not membership.respond_to?(:role)
+    assert_not membership.respond_to?(:admin?)
   end
 
   test "a user can only have one membership per channel" do
@@ -22,13 +29,6 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
 
     assert_not duplicate.valid?
     assert_includes duplicate.errors[:user_id], "has already been taken"
-  end
-
-  test "roles are limited to member and admin" do
-    membership = @channel.memberships.new(user_id: @bob.id.to_s, role: "owner")
-
-    assert_not membership.valid?
-    assert_includes membership.errors[:role], "is not included in the list"
   end
 
   test "unread_count excludes the user's own messages and tracks the read cursor" do
@@ -69,21 +69,6 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
 
     assert_not membership.mark_read!
     assert_nil membership.reload.last_read_message_id
-  end
-
-  test "last_admin? is true only for the sole remaining admin" do
-    alice_membership = @channel.membership_for(@alice.id)
-    bob_membership = add_member(@channel, @bob)
-
-    assert alice_membership.last_admin?
-    assert_not bob_membership.last_admin?
-
-    bob_membership.update!(role: "admin")
-    assert_not alice_membership.reload.last_admin?
-    assert_not bob_membership.reload.last_admin?
-
-    alice_membership.destroy!
-    assert bob_membership.reload.last_admin?
   end
 
   test "hidden memberships are excluded from the visible scope" do

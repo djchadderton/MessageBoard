@@ -14,7 +14,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_133832) do
   create_table "message_board_channel_memberships", force: :cascade do |t|
     t.integer "channel_id", null: false
     t.string "user_id", null: false
-    t.string "role", default: "member", null: false
     t.bigint "last_read_message_id"
     t.datetime "hidden_at"
     t.datetime "created_at", null: false

@@ -17,15 +17,19 @@
           <p class="mb-page-header__lede">
             <%= @channel.private_channel? ? "Private channel" : "Public channel" %>
             <span aria-hidden="true">·</span>
-            <%= pluralize(@memberships.size, "member") %>. Channel admins can add people, change roles, and remove members.
+            <%= pluralize(@memberships.size, "member") %>. Admins can add people and remove members.
           </p>
         </div>
         <div class="mb-channel-actions">
-          <%= link_to "Back to channel", channel_path(@channel), class: "mb-button mb-button--secondary" %>
+          <% if @membership.present? %>
+            <%= link_to "Back to channel", channel_path(@channel), class: "mb-button mb-button--secondary" %>
+          <% else %>
+            <%= link_to "Back to channels", channels_path, class: "mb-button mb-button--secondary" %>
+          <% end %>
         </div>
       </header>
 
-      <% if @membership.admin? %>
+      <% if @global_admin %>
         <section class="mb-section" aria-labelledby="add-members-heading">
           <div class="mb-section__heading">
             <h2 id="add-members-heading">Add people</h2>
@@ -99,7 +103,6 @@
             <% member_name = chat_user_name(membership.user_id) %>
             <% member_handle = member_user ? MessageBoard::Host.mention_handle(member_user) : nil %>
             <% is_current_user = membership.user_id == chat_current_user_id %>
-            <% sole_admin = membership.admin? && @admin_count == 1 %>
             <li class="mb-member-row" id="member-<%= membership.id %>">
               <span class="mb-avatar" aria-hidden="true"><%= chat_initials(member_name) %></span>
               <div class="mb-member-row__identity">
@@ -111,48 +114,19 @@
                   <span class="mb-member-row__handle">@<%= member_handle %></span>
                 <% end %>
               </div>
-              <div class="mb-member-row__role">
-                <% if membership.admin? %>
-                  <span class="mb-role-pill">Admin</span>
-                <% else %>
-                  <span class="mb-role-pill mb-role-pill--member">Member</span>
-                <% end %>
-              </div>
 
-              <% if @membership.admin? %>
+              <% if @global_admin %>
                 <div class="mb-member-row__actions">
-                  <% if membership.admin? %>
-                    <% if @admin_count > 1 %>
-                      <%= button_to "Demote to member",
-                            channel_member_path(@channel, membership),
-                            method: :patch,
-                            params: { role: "member" },
-                            class: "mb-button mb-button--secondary mb-button--small",
-                            form: { class: "mb-inline-form" } %>
-                    <% end %>
-                  <% else %>
-                    <%= button_to "Promote to admin",
-                          channel_member_path(@channel, membership),
-                          method: :patch,
-                          params: { role: "admin" },
-                          class: "mb-button mb-button--secondary mb-button--small",
-                          form: { class: "mb-inline-form" } %>
-                  <% end %>
-
-                  <% if sole_admin %>
-                    <span class="mb-muted">Last admin</span>
-                  <% else %>
-                    <%= button_to is_current_user ? "Leave channel" : "Remove",
-                          channel_member_path(@channel, membership),
-                          method: :delete,
-                          class: "mb-button mb-button--ghost mb-button--small",
-                          form: {
-                            class: "mb-inline-form",
-                            data: {
-                              turbo_confirm: is_current_user ? "Leave ##{@channel.name}?" : "Remove #{member_name} from ##{@channel.name}?"
-                            }
-                          } %>
-                  <% end %>
+                  <%= button_to is_current_user ? "Leave channel" : "Remove",
+                        channel_member_path(@channel, membership),
+                        method: :delete,
+                        class: "mb-button mb-button--ghost mb-button--small",
+                        form: {
+                          class: "mb-inline-form",
+                          data: {
+                            turbo_confirm: is_current_user ? "Leave ##{@channel.name}?" : "Remove #{member_name} from ##{@channel.name}?"
+                          }
+                        } %>
                 </div>
               <% end %>
             </li>

@@ -39,7 +39,7 @@ module MessageBoard
 
       Channel.transaction do
         @channel.save!
-        @channel.memberships.create!(user_id: chat_current_user_id, role: "admin")
+        @channel.memberships.create!(user_id: chat_current_user_id)
       end
 
       redirect_to channel_path(@channel), notice: "Channel created.", status: :see_other

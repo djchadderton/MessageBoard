@@ -15,6 +15,8 @@ MessageBoard.configure do |config|
 
   config.display_name = ->(user) { user.name }
   config.mention_handle = ->(user) { user.username }
+  # Global admins can manage channel membership for any channel in the
+  # workspace. This is not a per-channel role.
   config.admin_check = ->(user) { user.admin? }
 
   # User pickers (invites, mentions, direct messages) only ever see users from

@@ -33,7 +33,6 @@ class CreateMessageBoardTables < ActiveRecord::Migration[8.0]
                    foreign_key: { to_table: :message_board_channels },
                    index: { name: "index_mb_memberships_on_channel_id" }
       t.string :user_id, null: false
-      t.string :role, null: false, default: "member"
       t.bigint :last_read_message_id
       t.datetime :hidden_at
       t.timestamps

@@ -75,16 +75,15 @@ class MessageBoardChannelTest < ActiveSupport::TestCase
     assert_equal [public_channel], MessageBoard::Channel.discoverable.to_a
   end
 
-  test "membership helpers reflect roles and archived state" do
+  test "membership helpers reflect membership and archived state" do
     channel = create_channel(workspace: @workspace, name: "helpers", creator: @creator)
     member = create_host_user(username: "channel-member", name: "Channel Member")
     add_member(channel, member)
 
     assert channel.member?(@creator.id)
-    assert channel.admin?(@creator.id)
     assert channel.member?(member.id)
-    assert_not channel.admin?(member.id)
     assert_not channel.member?(99_999)
+    assert_not_respond_to channel, :admin?
     assert_not channel.archived?
 
     channel.update!(archived_at: Time.current)

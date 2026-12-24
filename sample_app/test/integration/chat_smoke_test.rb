@@ -2,7 +2,7 @@ require "test_helper"
 
 class ChatSmokeTest < ActionDispatch::IntegrationTest
   test "the host session signs in and chats through the mounted engine" do
-    user = User.create!(username: "smoke", name: "Sam Smoke", password: "password")
+    user = User.create!(username: "smoke", name: "Sam Smoke", password: "password", admin: true)
     member = User.create!(username: "smoke-member", name: "Smoke Member", password: "password")
 
     get "/chat"
@@ -41,12 +41,12 @@ class ChatSmokeTest < ActionDispatch::IntegrationTest
     assert_select ".mb-flash--notice", /Smoke Member was added to #smoke-test/
 
     membership = channel.membership_for(member.id)
-    patch "/chat/channels/#{channel.id}/members/#{membership.id}", params: { role: "admin" }
+    delete "/chat/channels/#{channel.id}/members/#{membership.id}"
     assert_response :see_other
     follow_redirect!
     assert_response :success
-    assert_select ".mb-flash--notice", /Smoke Member is now an admin of #smoke-test/
-    assert membership.reload.admin?
+    assert_select ".mb-flash--notice", /Smoke Member was removed from #smoke-test/
+    assert_not channel.member?(member.id)
 
     delete "/logout"
     assert_redirected_to "/login"

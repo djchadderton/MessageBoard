@@ -4,25 +4,13 @@ module MessageBoard
   class ChannelMembership < ApplicationRecord
     self.table_name = "message_board_channel_memberships"
 
-    ROLES = %w[member admin].freeze
-
     belongs_to :channel, class_name: "MessageBoard::Channel", inverse_of: :memberships
 
     before_validation :normalize_attributes
 
     validates :user_id, presence: true, uniqueness: { scope: :channel_id }
-    validates :role, inclusion: { in: ROLES }
 
-    scope :admin, -> { where(role: "admin") }
     scope :visible, -> { where(hidden_at: nil) }
-
-    def admin?
-      role == "admin"
-    end
-
-    def last_admin?
-      admin? && channel.memberships.admin.where.not(id: id).none?
-    end
 
     # Root messages written by someone else after the read cursor. Thread
     # replies are counted separately once threading is implemented.
@@ -47,7 +35,6 @@ module MessageBoard
 
     def normalize_attributes
       self.user_id = user_id.to_s if user_id.present?
-      self.role = "member" if role.blank?
     end
   end
 end

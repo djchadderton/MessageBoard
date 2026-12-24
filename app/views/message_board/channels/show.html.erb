@@ -1,7 +1,7 @@
 <% content_for :title, "##{@channel.name}" %>
 
 <div class="mb-shell">
-  <%= render "sidebar" %>
+  <%= render "message_board/channels/sidebar" %>
 
   <main class="mb-main">
     <% if notice.present? || alert.present? %>
@@ -55,9 +55,7 @@
 
       <% if @messages.any? %>
         <div class="mb-message-list">
-          <% @messages.each do |message| %>
-            <%= render "message_board/messages/message", message: message %>
-          <% end %>
+          <%= render partial: "message_board/messages/message", collection: @messages %>
         </div>
       <% else %>
         <div class="mb-timeline__empty">

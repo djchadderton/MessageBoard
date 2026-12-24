@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+MessageBoard.configure do |config|
+  # The engine controller inherits this controller, so the host application's
+  # authentication callbacks run before any chat code.
+  config.parent_controller = "ApplicationController"
+
+  # The engine ships a standalone layout. To render chat inside your host layout
+  # instead, set this to "application" and include
+  # `stylesheet_link_tag "message_board/application"` in that layout.
+  config.layout = "message_board/application"
+
+  # The engine never creates or modifies host user records. It reads users
+  # through this model and stores their IDs as strings, so integer and UUID
+  # primary keys both work.
+  config.user_class_name = "<%= options[:user_class] %>"
+
+  # Called with the current controller. Return the signed-in host user or nil.
+  # The engine denies access when this returns nil.
+  config.current_user = ->(controller) { controller.send(:<%= options[:current_user_method] %>) }
+
+  # Required for user pickers (channel invites, mentions, and direct messages).
+  # Search only inside the current user's workspace or tenant.
+  #
+  # config.user_directory = ->(query, current_user) do
+  #   pattern = "%#{User.sanitize_sql_like(query.downcase)}%"
+  #   User.where("name LIKE :query OR email LIKE :query", query: pattern).order(:name).limit(20)
+  # end
+
+  # One shared workspace by default. A multi-tenant host can return the same
+  # tenant key it uses elsewhere; the engine creates one workspace per key.
+  config.workspace_key = ->(_context) { "default" }
+  config.workspace_name = ->(_context) { "Team chat" }
+
+  # Optional identity details. Defaults inspect name/username/email on the host
+  # user. These callables are also available for user pickers and mention links.
+  # config.display_name = ->(user) { user.name.presence || user.email }
+  # config.mention_handle = ->(user) { user.username.presence || "user-#{user.id}" }
+  # config.avatar_url = ->(user) { user.avatar_url }
+  # config.admin_check = ->(user) { user.admin? }
+end

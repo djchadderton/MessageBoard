@@ -1,0 +1,90 @@
+<% content_for :title, "Channels" %>
+
+<div class="mb-shell">
+  <%= render "sidebar" %>
+
+  <main class="mb-main">
+    <div class="mb-page">
+      <%= render "message_board/shared/flash" %>
+
+      <header class="mb-page-header">
+        <div>
+          <p class="mb-eyebrow">Browse and join conversations</p>
+          <h1>Channels</h1>
+          <p class="mb-page-header__lede">Public channels are open to everyone in this workspace. Private channels are visible only to their members.</p>
+        </div>
+        <%= link_to "Create a channel", new_channel_path, class: "mb-button mb-button--primary" %>
+      </header>
+
+      <section class="mb-section" aria-labelledby="your-channels-heading">
+        <div class="mb-section__heading">
+          <h2 id="your-channels-heading">Your channels</h2>
+          <span class="mb-count"><%= chat_sidebar_channels.size %></span>
+        </div>
+
+        <% if chat_sidebar_channels.any? %>
+          <ul class="mb-card-grid">
+            <% chat_sidebar_channels.each do |channel| %>
+              <% unread = chat_sidebar_unread_count(channel) %>
+              <li class="mb-card">
+                <div class="mb-card__top">
+                  <span class="mb-card__icon" aria-hidden="true"><%= channel.private_channel? ? "🔒" : "#" %></span>
+                  <h3 class="mb-card__title"><%= link_to channel.name, channel_path(channel) %></h3>
+                  <% if channel.archived? %>
+                    <span class="mb-tag">archived</span>
+                  <% end %>
+                </div>
+                <p class="mb-card__description"><%= channel.topic.presence || "No topic set yet." %></p>
+                <div class="mb-card__footer">
+                  <span class="mb-muted"><%= channel.private_channel? ? "Private" : "Public" %></span>
+                  <span class="mb-card__actions">
+                    <% if unread.positive? %>
+                      <span class="mb-badge"><%= unread > 99 ? "99+" : unread %></span>
+                    <% end %>
+                    <%= link_to "Open", channel_path(channel), class: "mb-button mb-button--secondary mb-button--small" %>
+                  </span>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <div class="mb-empty">
+            <div class="mb-empty__icon" aria-hidden="true">#</div>
+            <h3>No conversations yet</h3>
+            <p>Create a channel for a project, a team, or a topic. You can make it public for everyone or private for invited members.</p>
+            <%= link_to "Create your first channel", new_channel_path, class: "mb-button mb-button--primary" %>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="mb-section" aria-labelledby="discover-heading">
+        <div class="mb-section__heading">
+          <h2 id="discover-heading">Discover public channels</h2>
+          <span class="mb-count"><%= @discoverable_channels.size %></span>
+        </div>
+
+        <% if @discoverable_channels.any? %>
+          <ul class="mb-card-grid">
+            <% @discoverable_channels.each do |channel| %>
+              <li class="mb-card">
+                <div class="mb-card__top">
+                  <span class="mb-card__icon" aria-hidden="true">#</span>
+                  <h3 class="mb-card__title"><%= channel.name %></h3>
+                </div>
+                <p class="mb-card__description"><%= channel.topic.presence || "No topic set yet." %></p>
+                <div class="mb-card__footer">
+                  <span class="mb-muted"><%= pluralize(channel.memberships.count, "member") %></span>
+                  <%= button_to "Join", channel_membership_path(channel), method: :post,
+                        class: "mb-button mb-button--secondary mb-button--small",
+                        form: { class: "mb-inline-form" } %>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mb-muted mb-section__empty">There are no other public channels to join right now.</p>
+        <% end %>
+      </section>
+    </div>
+  </main>
+</div>

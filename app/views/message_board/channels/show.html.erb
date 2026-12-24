@@ -1,0 +1,84 @@
+<% content_for :title, "##{@channel.name}" %>
+
+<div class="mb-shell">
+  <%= render "sidebar" %>
+
+  <main class="mb-main">
+    <% if notice.present? || alert.present? %>
+      <div class="mb-channel-flash">
+        <%= render "message_board/shared/flash" %>
+      </div>
+    <% end %>
+
+    <header class="mb-channel-header">
+      <div class="mb-channel-header__identity">
+        <h1 class="mb-channel-title">
+          <span class="mb-channel-title__icon" aria-hidden="true"><%= @channel.private_channel? ? "🔒" : "#" %></span>
+          <span><%= @channel.name %></span>
+        </h1>
+        <% if @channel.topic.present? %>
+          <p class="mb-channel-topic"><%= @channel.topic %></p>
+        <% end %>
+        <p class="mb-channel-meta">
+          <%= @channel.private_channel? ? "Private channel" : "Public channel" %>
+          <span aria-hidden="true">·</span>
+          <%= pluralize(@member_count, "member") %>
+        </p>
+      </div>
+
+      <div class="mb-channel-actions">
+        <% if @membership.admin? %>
+          <span class="mb-role-pill">Admin</span>
+        <% end %>
+        <%= button_to "Leave channel", channel_membership_path(@channel), method: :delete,
+              class: "mb-button mb-button--ghost mb-button--small",
+              form: { class: "mb-inline-form", data: { turbo_confirm: "Leave ##{@channel.name}?" } } %>
+      </div>
+    </header>
+
+    <% if @channel.archived? %>
+      <div class="mb-banner" role="status">
+        This channel is archived. Its history is still available, but new messages are disabled.
+      </div>
+    <% end %>
+
+    <section class="mb-timeline" id="messages" aria-label="Messages in <%= @channel.name %>" tabindex="-1">
+      <div class="mb-timeline__start">
+        <span class="mb-timeline__marker" aria-hidden="true">#</span>
+        <h2>Welcome to #<%= @channel.name %></h2>
+        <p><%= @channel.topic.presence || "This is the beginning of the channel. Start the conversation below." %></p>
+      </div>
+
+      <% if @messages.any? %>
+        <div class="mb-message-list">
+          <% @messages.each do |message| %>
+            <%= render "message_board/messages/message", message: message %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="mb-timeline__empty">
+          <p>No messages yet. Say hello or share what you are working on.</p>
+        </div>
+      <% end %>
+    </section>
+
+    <% unless @channel.archived? %>
+      <div class="mb-composer-wrap">
+        <%= form_with model: @message, url: channel_messages_path(@channel), method: :post, class: "mb-composer" do |form| %>
+          <%= form.label :body, "Message ##{@channel.name}", class: "mb-sr-only" %>
+          <%= form.text_area :body,
+                rows: 2,
+                required: true,
+                maxlength: MessageBoard::Message::MAX_BODY_LENGTH,
+                placeholder: "Message ##{@channel.name}",
+                class: "mb-composer__input",
+                data: { composer: "input" } %>
+          <div class="mb-composer__actions">
+            <span class="mb-composer__hint">Up to <%= MessageBoard::Message::MAX_BODY_LENGTH %> characters</span>
+            <%= form.submit "Send", class: "mb-button mb-button--primary" %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </main>
+</div>

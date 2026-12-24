@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title><%= content_for(:title) || chat_workspace_name %> · MessageBoard</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "message_board/application" %>
+    <%= yield :head %>
+  </head>
+  <body class="mb-standalone">
+    <header class="mb-topbar">
+      <span class="mb-topbar__brand"><%= chat_workspace_name %></span>
+      <span class="mb-topbar__user">
+        <span class="mb-avatar mb-avatar--small" aria-hidden="true"><%= chat_initials(MessageBoard::Host.display_name(chat_current_user)) %></span>
+        <%= MessageBoard::Host.display_name(chat_current_user) %>
+      </span>
+    </header>
+    <main class="mb-standalone__main">
+      <%= yield %>
+    </main>
+  </body>
+</html>

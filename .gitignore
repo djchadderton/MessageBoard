@@ -1,0 +1,27 @@
+# Bundler and gem build output
+/.bundle/
+/vendor/bundle/
+/*.gem
+/pkg/
+
+# Local test/generator scratch output
+/tmp/
+/test/tmp/
+
+# Sample host app runtime files
+/sample_app/.bundle/
+/sample_app/log/*
+/sample_app/tmp/*
+!/sample_app/tmp/.keep
+/sample_app/storage/*.sqlite3
+/sample_app/storage/*.sqlite3-*
+/sample_app/node_modules/
+
+# Secrets generated for the sample host
+/sample_app/config/master.key
+/sample_app/config/credentials/*.key
+
+# Editor / OS files
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,14 @@
+<% author_name = chat_user_name(message.user_id) %>
+<article class="mb-message" id="message-<%= message.id %>">
+  <div class="mb-avatar" aria-hidden="true"><%= chat_initials(author_name) %></div>
+  <div class="mb-message__content">
+    <header class="mb-message__meta">
+      <span class="mb-message__author"><%= author_name %></span>
+      <%= chat_relative_time(message.created_at) %>
+      <% if message.edited? %>
+        <span class="mb-message__edited">(edited)</span>
+      <% end %>
+    </header>
+    <div class="mb-message__body"><%= simple_format(h(message.body)) %></div>
+  </div>
+</article>

@@ -1,0 +1,42 @@
+<aside class="mb-sidebar" aria-label="Workspace navigation">
+  <div class="mb-sidebar__header">
+    <div>
+      <p class="mb-sidebar__eyebrow">Workspace</p>
+      <p class="mb-sidebar__workspace"><%= chat_workspace_name %></p>
+    </div>
+    <%= link_to "New channel", new_channel_path, class: "mb-button mb-button--sidebar" %>
+  </div>
+
+  <nav class="mb-sidebar__nav" aria-label="Channels">
+    <h2 class="mb-sidebar__heading">Channels</h2>
+
+    <% if chat_sidebar_channels.any? %>
+      <ul class="mb-channel-list">
+        <% chat_sidebar_channels.each do |channel| %>
+          <% active = @channel.present? && @channel.id == channel.id %>
+          <% unread = chat_sidebar_unread_count(channel) %>
+          <li>
+            <%= link_to channel_path(channel),
+                  class: "mb-channel-link#{' is-active' if active}#{' has-unread' if unread.positive?}",
+                  aria: { current: (active ? "page" : nil) } do %>
+              <span class="mb-channel-link__icon" aria-hidden="true"><%= channel.private_channel? ? "🔒" : "#" %></span>
+              <span class="mb-channel-link__name"><%= channel.name %></span>
+              <% if channel.archived? %>
+                <span class="mb-tag">archived</span>
+              <% end %>
+              <% if unread.positive? %>
+                <span class="mb-badge" title="<%= pluralize(unread, "unread message") %>"><%= unread > 99 ? "99+" : unread %></span>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="mb-sidebar__empty">No channels yet. Create the first one for your team.</p>
+    <% end %>
+  </nav>
+
+  <div class="mb-sidebar__footer">
+    <p>Signed in through your host app.</p>
+  </div>
+</aside>

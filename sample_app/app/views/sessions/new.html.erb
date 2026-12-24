@@ -1,0 +1,50 @@
+<% content_for :title, "Sign in" %>
+
+<section class="sample-login">
+  <div class="sample-login__intro">
+    <p class="sample-eyebrow">Rails engine demo</p>
+    <h1>A chat board that uses <em>your</em> accounts.</h1>
+    <p class="sample-login__lede">
+      This host app owns the users and the login session. The mounted MessageBoard engine reads
+      those accounts through a small adapter and stores chat data in its own prefixed tables.
+    </p>
+    <ul class="sample-points">
+      <li>No chat password or duplicate profile to manage.</li>
+      <li>Integer or UUID host user IDs both work.</li>
+      <li>Workspace scope is resolved from the host on every request.</li>
+    </ul>
+  </div>
+
+  <div class="sample-login__card">
+    <h2>Sign in to the sample host</h2>
+    <p class="sample-login__hint">Use one of the seeded accounts below, or sign in as different people in separate browser windows to try the chat.</p>
+
+    <% if flash[:alert].present? %>
+      <div class="sample-alert" role="alert"><%= flash[:alert] %></div>
+    <% end %>
+    <% if flash[:notice].present? %>
+      <div class="sample-notice" role="status"><%= flash[:notice] %></div>
+    <% end %>
+
+    <%= form_with url: login_path, method: :post, class: "sample-form" do |form| %>
+      <div class="sample-field">
+        <%= form.label :username, "Username" %>
+        <%= form.text_field :username, value: params[:username], required: true, autofocus: true, autocomplete: "username", placeholder: "alice" %>
+      </div>
+      <div class="sample-field">
+        <%= form.label :password, "Password" %>
+        <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: "password" %>
+      </div>
+      <%= form.submit "Sign in", class: "sample-submit" %>
+    <% end %>
+
+    <div class="sample-demo-accounts">
+      <p class="sample-demo-accounts__title">Demo accounts · password is <code>password</code></p>
+      <ul>
+        <li><span class="sample-dot sample-dot--alice" aria-hidden="true">AR</span><span><strong>alice</strong> — Alice Rivera, workspace admin</span></li>
+        <li><span class="sample-dot sample-dot--bob" aria-hidden="true">BC</span><span><strong>bob</strong> — Bob Chen</span></li>
+        <li><span class="sample-dot sample-dot--carol" aria-hidden="true">CW</span><span><strong>carol</strong> — Carol Williams</span></li>
+      </ul>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,72 @@
+<% content_for :title, "New channel" %>
+
+<div class="mb-shell">
+  <%= render "sidebar" %>
+
+  <main class="mb-main">
+    <div class="mb-page mb-page--narrow">
+      <%= render "message_board/shared/flash" %>
+
+      <p class="mb-eyebrow">Workspace settings</p>
+      <h1>Create a channel</h1>
+      <p class="mb-page-header__lede">Channels keep conversations organized around a team, project, or topic.</p>
+
+      <% if @channel.errors.any? %>
+        <div class="mb-errors" role="alert">
+          <p><strong>We could not create this channel:</strong></p>
+          <ul>
+            <% @channel.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <%= form_with model: @channel, url: channels_path, method: :post, class: "mb-form" do |form| %>
+        <div class="mb-field">
+          <%= form.label :name, "Channel name" %>
+          <%= form.text_field :name,
+                required: true,
+                maxlength: MessageBoard::Channel::MAX_NAME_LENGTH,
+                placeholder: "product-design",
+                autocomplete: "off",
+                autofocus: true,
+                aria: { describedby: "mb-channel-name-hint" } %>
+          <p class="mb-field__hint" id="mb-channel-name-hint">
+            Use a short name. Spaces and capital letters are converted to lowercase words joined by hyphens.
+          </p>
+        </div>
+
+        <fieldset class="mb-fieldset">
+          <legend>Visibility</legend>
+
+          <label class="mb-choice">
+            <%= form.radio_button :kind, "public" %>
+            <span>
+              <strong>Public</strong>
+              <span class="mb-choice__hint">Listed in the directory. Anyone in this workspace can join.</span>
+            </span>
+          </label>
+
+          <label class="mb-choice">
+            <%= form.radio_button :kind, "private" %>
+            <span>
+              <strong>Private</strong>
+              <span class="mb-choice__hint">Only members can find and open the channel. Invite people after creating it.</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="mb-field">
+          <%= form.label :topic, "Topic <span class='mb-optional'>(optional)</span>".html_safe %>
+          <%= form.text_field :topic, maxlength: 250, placeholder: "What is this channel about?" %>
+        </div>
+
+        <div class="mb-form__actions">
+          <%= form.submit "Create channel", class: "mb-button mb-button--primary" %>
+          <%= link_to "Cancel", channels_path, class: "mb-button mb-button--ghost" %>
+        </div>
+      <% end %>
+    </div>
+  </main>
+</div>

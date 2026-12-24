@@ -14,6 +14,7 @@ module MessageBoard
     has_many :mentions, class_name: "MessageBoard::Mention", inverse_of: :message, dependent: :destroy
 
     before_validation :normalize_body
+    after_save :sync_mentions!, if: :saved_change_to_body?
 
     validates :user_id, presence: true
     validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
@@ -22,6 +23,15 @@ module MessageBoard
 
     scope :top_level, -> { where(parent_id: nil) }
     scope :visible, -> { where(deleted_at: nil) }
+
+    def mentions_user?(user_id)
+      target = user_id.to_s
+      if mentions.loaded?
+        mentions.any? { |mention| mention.user_id == target }
+      else
+        mentions.exists?(user_id: target)
+      end
+    end
 
     def root?
       parent_id.nil?
@@ -39,6 +49,18 @@ module MessageBoard
 
     def normalize_body
       self.body = body.to_s.gsub(/\r\n?/, "\n").strip if body.present?
+    end
+
+    def sync_mentions!
+      user_ids = MentionResolver.new(self).user_ids
+      if user_ids.empty?
+        mentions.delete_all
+        return
+      end
+
+      mentions.where.not(user_id: user_ids).delete_all
+      existing_ids = mentions.pluck(:user_id)
+      (user_ids - existing_ids).each { |user_id| mentions.create!(user_id: user_id) }
     end
 
     def parent_must_be_in_the_same_channel

@@ -53,4 +53,21 @@ class ChatSmokeTest < ActionDispatch::IntegrationTest
     get "/chat"
     assert_redirected_to "/login"
   end
+
+  test "the host can request unread and tagged counts for a user" do
+    alice = User.create!(username: "counts-alice", name: "Counts Alice", password: "password")
+    bob = User.create!(username: "counts-bob", name: "Counts Bob", password: "password")
+    channel = MessageBoard::Workspace.for_host_key!("sample-workspace").channels.create!(
+      name: "counts-room",
+      kind: "public",
+      created_by_id: alice.id.to_s
+    )
+    channel.memberships.create!(user_id: alice.id.to_s)
+    channel.memberships.create!(user_id: bob.id.to_s, last_read_message_id: channel.messages.maximum(:id))
+    channel.messages.create!(user_id: alice.id.to_s, body: "Plain update")
+    channel.messages.create!(user_id: alice.id.to_s, body: "Hey @counts-bob and @channel")
+
+    assert_equal({ unread: 2, tagged: 1 }, MessageBoard.unread_counts_for(bob))
+    assert_equal({ unread: 2, tagged: 1 }, MessageBoard.unread_counts_for(bob, workspace_key: "sample-workspace"))
+  end
 end

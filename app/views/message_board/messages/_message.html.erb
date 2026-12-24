@@ -1,5 +1,6 @@
 <% author_name = chat_user_name(message.user_id) %>
-<article class="mb-message" id="message-<%= message.id %>">
+<% tagged_current_user = message.mentions_user?(chat_current_user_id) %>
+<article class="mb-message<%= " mb-message--mention" if tagged_current_user %>" id="message-<%= message.id %>">
   <div class="mb-avatar" aria-hidden="true"><%= chat_initials(author_name) %></div>
   <div class="mb-message__content">
     <header class="mb-message__meta">
@@ -8,7 +9,10 @@
       <% if message.edited? %>
         <span class="mb-message__edited">(edited)</span>
       <% end %>
+      <% if tagged_current_user %>
+        <span class="mb-message__mention">Tagged you</span>
+      <% end %>
     </header>
-    <div class="mb-message__body"><%= simple_format(h(message.body)) %></div>
+    <div class="mb-message__body"><%= chat_message_body(message.body) %></div>
   </div>
 </article>

@@ -10,22 +10,44 @@
   <nav class="mb-sidebar__nav" aria-label="Channels">
     <h2 class="mb-sidebar__heading">Channels</h2>
 
+    <% if chat_sidebar_total_unread.positive? %>
+      <div class="mb-sidebar__summary" role="status"
+           aria-label="<%= pluralize(chat_sidebar_total_unread, "unread message") %>, <%= pluralize(chat_sidebar_total_mentions, "unread tagged message") %>">
+        <span class="mb-sidebar__summary-item mb-sidebar__summary-item--unread">
+          <span class="mb-sidebar__summary-count"><%= chat_sidebar_total_unread > 99 ? "99+" : chat_sidebar_total_unread %></span>
+          unread
+        </span>
+        <span class="mb-sidebar__summary-item mb-sidebar__summary-item--tagged">
+          <span class="mb-sidebar__summary-count">@<%= chat_sidebar_total_mentions > 99 ? "99+" : chat_sidebar_total_mentions %></span>
+          tagged
+        </span>
+      </div>
+    <% end %>
+
     <% if chat_sidebar_channels.any? %>
       <ul class="mb-channel-list">
         <% chat_sidebar_channels.each do |channel| %>
           <% active = @channel.present? && @channel.id == channel.id %>
           <% unread = chat_sidebar_unread_count(channel) %>
+          <% tagged = chat_sidebar_mention_count(channel) %>
           <li>
             <%= link_to channel_path(channel),
-                  class: "mb-channel-link#{' is-active' if active}#{' has-unread' if unread.positive?}",
+                  class: "mb-channel-link#{' is-active' if active}#{' has-unread' if unread.positive?}#{' has-unread-mention' if tagged.positive?}",
                   aria: { current: (active ? "page" : nil) } do %>
               <span class="mb-channel-link__icon" aria-hidden="true"><%= channel.private_channel? ? "🔒" : "#" %></span>
               <span class="mb-channel-link__name"><%= channel.name %></span>
               <% if channel.archived? %>
                 <span class="mb-tag">archived</span>
               <% end %>
-              <% if unread.positive? %>
-                <span class="mb-badge" title="<%= pluralize(unread, "unread message") %>"><%= unread > 99 ? "99+" : unread %></span>
+              <% if unread.positive? || tagged.positive? %>
+                <span class="mb-channel-link__badges">
+                  <% if tagged.positive? %>
+                    <span class="mb-badge mb-badge--tagged" title="<%= pluralize(tagged, "unread tagged message") %>">@<%= tagged > 99 ? "99+" : tagged %></span>
+                  <% end %>
+                  <% if unread.positive? %>
+                    <span class="mb-badge" title="<%= pluralize(unread, "unread message") %>"><%= unread > 99 ? "99+" : unread %></span>
+                  <% end %>
+                </span>
               <% end %>
             <% end %>
           </li>

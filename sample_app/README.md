@@ -38,4 +38,4 @@ bin/rails generate message_board:install chat
 bin/rails test
 ```
 
-The smoke test signs in as a global admin through the host session, creates a channel, posts a message, adds and removes a channel member through the `user_directory` picker, and signs out. The main engine test suite lives at the repository root and boots this sample app as its test host.
+The smoke test signs in as a global admin through the host session, creates a channel, posts and tags members through the `user_directory` picker and `@` mentions, checks the host unread/tagged count API, adds and removes a channel member, and signs out. Public channels can also be read and posted in by signed-in non-members, who only start receiving unread notifications after joining. The main engine test suite lives at the repository root and boots this sample app as its test host.

@@ -12,7 +12,9 @@ module MessageBoard
 
     helper_method :chat_current_user, :chat_current_user_id, :chat_workspace,
                   :chat_user, :chat_user_name, :chat_initials,
-                  :chat_sidebar_channels, :chat_sidebar_unread_count
+                  :chat_sidebar_channels, :chat_sidebar_unread_count,
+                  :chat_sidebar_mention_count, :chat_sidebar_total_unread,
+                  :chat_sidebar_total_mentions
 
     private
 
@@ -76,6 +78,9 @@ module MessageBoard
       @chat_sidebar_channels = channels
       @chat_sidebar_memberships = memberships
       @chat_sidebar_unread_counts = memberships.transform_values(&:unread_count)
+      @chat_sidebar_mention_counts = memberships.transform_values(&:unread_mention_count)
+      @chat_sidebar_total_unread = @chat_sidebar_unread_counts.values.sum
+      @chat_sidebar_total_mentions = @chat_sidebar_mention_counts.values.sum
     end
 
     def chat_sidebar_channels
@@ -84,6 +89,18 @@ module MessageBoard
 
     def chat_sidebar_unread_count(channel)
       (@chat_sidebar_unread_counts || {})[channel.id].to_i
+    end
+
+    def chat_sidebar_mention_count(channel)
+      (@chat_sidebar_mention_counts || {})[channel.id].to_i
+    end
+
+    def chat_sidebar_total_unread
+      @chat_sidebar_total_unread.to_i
+    end
+
+    def chat_sidebar_total_mentions
+      @chat_sidebar_total_mentions.to_i
     end
   end
 end

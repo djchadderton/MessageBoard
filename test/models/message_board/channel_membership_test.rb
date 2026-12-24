@@ -71,6 +71,43 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
     assert_nil membership.reload.last_read_message_id
   end
 
+  test "unread mention count tracks unread direct mentions after the read cursor" do
+    membership = add_member(@channel, @bob)
+    plain = @channel.messages.create!(user_id: @alice.id.to_s, body: "Plain update")
+    tagged = @channel.messages.create!(user_id: @alice.id.to_s, body: "Hey @membership-bob")
+    @channel.messages.create!(user_id: @bob.id.to_s, body: "Self note @membership-bob")
+
+    assert_equal 2, membership.unread_count
+    assert_equal 1, membership.unread_mention_count
+    assert_equal 1, membership.unread_tagged_count
+    assert_equal({ unread: 2, tagged: 1 }, membership.unread_counts)
+
+    membership.mark_read!(plain.id)
+    assert_equal 1, membership.unread_count
+    assert_equal 1, membership.unread_mention_count
+
+    membership.mark_read!(tagged.id)
+    assert_equal 0, membership.unread_count
+    assert_equal 0, membership.unread_mention_count
+  end
+
+  test "@channel mentions count for every member and deleted messages are excluded" do
+    carol = create_host_user(username: "unread-carol", name: "Unread Carol")
+    bob_membership = add_member(@channel, @bob)
+    carol_membership = add_member(@channel, carol)
+
+    @channel.messages.create!(user_id: @alice.id.to_s, body: "@channel release time")
+    @channel.messages.create!(
+      user_id: @alice.id.to_s,
+      body: "@channel deleted update",
+      deleted_at: Time.current
+    )
+
+    assert_equal 1, bob_membership.unread_mention_count
+    assert_equal 1, carol_membership.unread_mention_count
+    assert_equal 1, bob_membership.unread_count
+  end
+
   test "hidden memberships are excluded from the visible scope" do
     visible_membership = add_member(@channel, @bob)
     hidden_member = create_host_user(username: "hidden-member", name: "Hidden")

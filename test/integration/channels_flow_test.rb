@@ -96,21 +96,64 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_equal "Private roadmap", message.reload.body
   end
 
-  test "a public channel can be previewed, joined, read, and posted to" do
+  test "a signed-in non-member can read and post in a public channel without joining" do
     channel = create_channel(workspace: @workspace, name: "launch", topic: "Launch updates", creator: @alice)
     channel.messages.create!(user_id: @alice.id.to_s, body: "Old public message")
 
     sign_in_as @bob
     get host_paths.message_board_path
     assert_response :success
-    assert_select ".mb-card__title", /launch/
+    assert_select ".mb-card__title a[href=?]", chat_paths.channel_path(channel), text: "launch"
+    assert_select "a[href=?]", chat_paths.channel_path(channel), text: "Open"
     assert_select "form[action=?] button", chat_paths.channel_membership_path(channel), text: "Join"
+    assert_select ".mb-sidebar .mb-channel-link", count: 0
 
     get chat_paths.channel_path(channel)
     assert_response :success
-    assert_select ".mb-preview h1", "Join #launch"
-    assert_select ".mb-preview__lede", "Launch updates"
-    assert_no_match "Old public message", response.body
+    assert_select ".mb-channel-title", /launch/
+    assert_select ".mb-channel-topic", "Launch updates"
+    assert_select ".mb-message__body", /Old public message/
+    assert_select "form.mb-composer"
+    assert_select "form[action=?] button", chat_paths.channel_membership_path(channel), text: "Join channel"
+    assert_select "form[action=?] button", chat_paths.channel_membership_path(channel), text: "Leave channel", count: 0
+    assert_not channel.member?(@bob.id)
+
+    message_count = channel.messages.count
+    assert_no_difference -> { MessageBoard::ChannelMembership.count } do
+      assert_difference -> { channel.messages.count } => 1 do
+        post chat_paths.channel_messages_path(channel), params: { message: { body: "Hello from a non-member" } }
+      end
+    end
+    assert_equal message_count + 1, channel.messages.count
+    assert_response :see_other
+
+    new_message = channel.messages.order(:id).last
+    assert_equal @bob.id.to_s, new_message.user_id
+    assert_redirected_to chat_paths.channel_path(channel, anchor: "message-#{new_message.id}")
+    assert_not channel.member?(@bob.id)
+
+    follow_redirect!
+    assert_response :success
+    assert_select ".mb-message__body", /Hello from a non-member/
+    assert_select ".mb-message__author", "Integration Bob"
+    assert_select ".mb-sidebar .mb-channel-link", count: 0
+    assert_select ".mb-sidebar .mb-badge", count: 0
+
+    get host_paths.message_board_path
+    assert_response :success
+    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", count: 0
+    assert_select ".mb-section[aria-labelledby='discover-heading'] .mb-card__title", /launch/
+    assert_select ".mb-sidebar .mb-badge", count: 0
+  end
+
+  test "a user can join a public channel to follow it and post as a member" do
+    channel = create_channel(workspace: @workspace, name: "follow-room", topic: "Follow updates", creator: @alice)
+    channel.messages.create!(user_id: @alice.id.to_s, body: "Old public message")
+
+    sign_in_as @bob
+    get chat_paths.channel_path(channel)
+    assert_response :success
+    assert_select ".mb-message__body", /Old public message/
 
     post chat_paths.channel_membership_path(channel)
     assert_redirected_to chat_paths.channel_path(channel)
@@ -122,12 +165,12 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".mb-message__body", /Old public message/
     assert_select "form.mb-composer"
-    assert_select ".mb-section__empty", count: 0
+    assert_select "form[action=?] button", chat_paths.channel_membership_path(channel), text: "Leave channel"
+    assert_select ".mb-sidebar .mb-channel-link", /follow-room/
 
     get host_paths.message_board_path
     assert_response :success
-    assert_select ".mb-sidebar .mb-channel-link", /launch/
-    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", "launch"
+    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", "follow-room"
     assert_select ".mb-section[aria-labelledby='discover-heading'] .mb-card__title", count: 0
     assert_select ".mb-section__empty", /no other public channels/i
 
@@ -152,17 +195,6 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     2.times { post chat_paths.channel_membership_path(channel) }
 
     assert_equal 1, channel.memberships.where(user_id: @bob.id.to_s).count
-  end
-
-  test "a non-member cannot post to a public channel" do
-    channel = create_channel(workspace: @workspace, name: "read-only-for-now", creator: @alice)
-    sign_in_as @bob
-
-    assert_no_difference -> { MessageBoard::Message.count } do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "Not a member yet" } }
-    end
-
-    assert_response :not_found
   end
 
   test "a private channel member can open and post to the channel" do
@@ -248,6 +280,10 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     get host_paths.message_board_path
     assert_no_match "archive-me", response.body
     get chat_paths.channel_path(channel)
+    assert_response :not_found
+    assert_no_difference -> { channel.messages.count } do
+      post chat_paths.channel_messages_path(channel), params: { message: { body: "Non-member archive post" } }
+    end
     assert_response :not_found
   end
 

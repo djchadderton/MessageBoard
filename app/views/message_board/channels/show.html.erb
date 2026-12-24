@@ -28,9 +28,15 @@
 
       <div class="mb-channel-actions">
         <%= link_to "Members", channel_members_path(@channel), class: "mb-button mb-button--ghost mb-button--small" %>
-        <%= button_to "Leave channel", channel_membership_path(@channel), method: :delete,
-              class: "mb-button mb-button--ghost mb-button--small",
-              form: { class: "mb-inline-form", data: { turbo_confirm: "Leave ##{@channel.name}?" } } %>
+        <% if @membership %>
+          <%= button_to "Leave channel", channel_membership_path(@channel), method: :delete,
+                class: "mb-button mb-button--ghost mb-button--small",
+                form: { class: "mb-inline-form", data: { turbo_confirm: "Leave ##{@channel.name}?" } } %>
+        <% else %>
+          <%= button_to "Join channel", channel_membership_path(@channel), method: :post,
+                class: "mb-button mb-button--primary mb-button--small",
+                form: { class: "mb-inline-form" } %>
+        <% end %>
       </div>
     </header>
 
@@ -72,7 +78,7 @@
                 class: "mb-composer__input",
                 data: { composer: "input" } %>
           <div class="mb-composer__actions">
-            <span class="mb-composer__hint">Up to <%= MessageBoard::Message::MAX_BODY_LENGTH %> characters</span>
+            <span class="mb-composer__hint">Up to <%= MessageBoard::Message::MAX_BODY_LENGTH %> characters · Use @username or @channel to tag</span>
             <%= form.submit "Send", class: "mb-button mb-button--primary" %>
           </div>
         <% end %>

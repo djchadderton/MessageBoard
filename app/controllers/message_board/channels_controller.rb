@@ -16,14 +16,11 @@ module MessageBoard
 
       if @membership.nil?
         raise ActiveRecord::RecordNotFound unless @channel.public_channel? && !@channel.archived?
-
-        @member_count = @channel.memberships.count
-        render :preview
-        return
+      else
+        @membership.mark_read!
       end
 
-      @membership.mark_read!
-      @messages = @channel.messages.top_level.visible.order(:id).last(50)
+      @messages = @channel.messages.top_level.visible.includes(:mentions).order(:id).last(50)
       load_chat_users(@messages.map(&:user_id))
       @member_count = @channel.memberships.count
       @message = Message.new

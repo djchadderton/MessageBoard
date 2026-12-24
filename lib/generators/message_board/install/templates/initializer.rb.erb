@@ -34,6 +34,8 @@ MessageBoard.configure do |config|
 
   # Optional identity details. Defaults inspect name/username/email on the host
   # user. These callables are also available for user pickers and mention links.
+  # Messages can tag people with @handle (matching mention_handle) or @channel
+  # to tag every current member of the channel.
   # config.display_name = ->(user) { user.name.presence || user.email }
   # config.mention_handle = ->(user) { user.username.presence || "user-#{user.id}" }
   # config.avatar_url = ->(user) { user.avatar_url }

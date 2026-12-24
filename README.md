@@ -18,16 +18,20 @@ The current walkthrough scope covers the chat foundation:
 - A workspace resolved lazily from a host-defined workspace key, with all engine data scoped to it
 - A channel directory with your channels, public channel discovery, and unread badges
 - Creating public and private channels; the creator joins as the first regular member
-- Joining public channels (with a preview page for non-members) and leaving channels; any member can leave, and channels may have zero members because they do not require a channel admin
+- Public channels can be read and posted in by any signed-in user in the workspace without joining; joining adds a membership so the channel appears in the sidebar and unread badges/notifications start
+- Leaving public channels; any member can leave, and channels may have zero members because they do not require a channel admin
 - Global channel administration through `admin_check`: global admins can search the configured `user_directory` to add people to any channel in their workspace and remove members from any channel
-- Channel members can view the member list; no per-channel admin or role membership is stored
+- Channel members and public-channel viewers can see the member list; no per-channel admin or role membership is stored
+- Tagging people in messages with `@handle` (matching the host `mention_handle`) or `@channel` to tag every current channel member, with mention highlighting and a "Tagged you" marker
+- Per-channel unread message and unread tagged-message badges in the sidebar and channel cards, plus overall unread and tagged totals in the sidebar
+- A host API, `MessageBoard.unread_counts_for(user)`, that returns overall unread and unread tagged message counts for a host user in a workspace
 - A channel timeline showing the latest 50 root messages in chronological order, plus message posting
 - Archived channels remain readable by members but are read-only and cannot be discovered or joined
 - HTML-escaped message rendering and graceful handling of deleted host users ("Former member")
 - Engine-owned tables prefixed `message_board_`
 - A Rails installer that writes the initializer, copies migrations, and mounts the engine
 
-The schema also includes tables and model validations for future direct-message channels, threads, reactions, and mentions, but those features do not have controllers or UI yet. There is no Action Cable realtime layer, search, file attachments, or notifications yet. The sample app has Turbo and Stimulus wired through importmap, but the engine forms work as ordinary HTTP requests and do not depend on JavaScript.
+The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are now created and surfaced as tagged-message indicators, but there is no realtime transport, mention autocomplete picker, or dedicated mentions inbox yet. There is no Action Cable realtime layer, search, or file attachments. The sample app has Turbo and Stimulus wired through importmap, but the engine forms work as ordinary HTTP requests and do not depend on JavaScript.
 
 ## Authentication and host boundary
 
@@ -42,22 +46,47 @@ MessageBoard does not ship login, signup, password reset, sessions, or a user mo
 | `workspace_key` | `->(_context) { "default" }` | Returns an opaque workspace/tenant key. The engine creates one `MessageBoard::Workspace` per key. |
 | `workspace_name` | `->(_context) { "Team chat" }` | Display name for the workspace. |
 | `display_name` | Inspects `full_name`, `name`, `display_name`, `username`, `login`, `email` | Name shown on messages and avatars. |
-| `mention_handle` | Inspects `username`, `handle`, `login`, then falls back to `user-<id>` | Handle used for mentions. |
+| `mention_handle` | Inspects `username`, `handle`, `login`, then falls back to `user-<id>` | Handle used for `@handle` tags and mention links. Matching is case-insensitive. |
 | `avatar_url` | `->(_user) { nil }` | Optional avatar URL. |
 | `admin_check` | `->(_user) { false }` | Global admin flag. Global admins can manage channel membership for channels in their workspace, including private channels. It does not grant read/post access to private channel timelines unless the admin is also a channel member. |
-| `user_directory` | `nil` | Optional lambda `->(query, current_user) { ... }` returning host users for pickers. It must be scoped to the current user's tenant/workspace. Required for adding channel members; without it the member page explains how to configure it. |
+| `user_directory` | `nil` | Optional lambda `->(query, current_user) { ... }` returning host users for pickers. It must be scoped to the current user's tenant/workspace. Required for adding channel members and for resolving `@handle` tags outside the channel's current membership; `@channel` and tags of current channel members work without it. Without it the member page explains how to configure it. |
 
 Host user IDs are stored as strings in the engine tables. Integer and UUID primary keys both work because the identifier is converted with `to_s`; nothing in the engine assumes the host table name or key type. Deleting a host user does not delete their messages, which continue to render as "Former member".
 
 ### Authorization model
 
 - All engine endpoints require `MessageBoard::Host.current_user` to return a user. If the host `ApplicationController` already redirects unauthenticated requests, that redirect runs first; otherwise the engine responds with `401 Unauthorized`.
-- Public channels are listed in discovery and can be joined by any signed-in member of the workspace.
+- Public channels are listed in discovery and can be joined by any signed-in user in the workspace. Any signed-in user can also open an active public channel, view its timeline and member list, and post without joining.
+- Joining a public channel creates a membership and marks existing history read. Only members receive unread badges/notifications, and only members appear in the channel's member list. Posting as a non-member does not create a membership.
 - Private channels are visible only to their members, and global admin status does not bypass channel membership for reading or posting messages.
-- Reading a channel timeline or posting a message requires an active channel membership. Viewing the member list requires channel membership or global admin status.
+- Reading a private channel timeline or posting to a private channel requires an active channel membership. Viewing a private channel's member list requires membership or global admin status.
 - Admins are global, resolved through `MessageBoard.config.admin_check`; there is no per-channel admin role. Only global admins can add or remove channel members. They can do so for any channel in their workspace, including private channels they have not joined.
 - Members are added as regular members with existing history marked read. Channels do not require an admin member, and any member can leave even if they are the last member.
+- Archived channels remain readable by members but are read-only. They are not discoverable, and non-members cannot open or post to them.
 - Channels and memberships are always looked up through the workspace resolved from the host context, so another workspace's channels return `404`.
+
+### Tagging and unread counts
+
+- Mention syntax is `@handle` using the host's `mention_handle` (for example `@bob`), plus `@channel` to tag every current visible member of the channel. Matching is case-insensitive, and `channel` is reserved for the channel-wide tag.
+- Mentioning yourself, duplicate handles, and unknown handles are ignored. Tags of current channel members resolve without a directory; other `@handle` tags resolve through the tenant-scoped `user_directory`.
+- Each tagged message stores one mention row per tagged host user. `@channel` fans out to the channel's current members at post time, so members added later do not receive retroactive tags. Non-members of public channels do not receive unread or tagged notifications.
+- Unread counts use each membership's read cursor. Opening a channel marks its history read and clears both its unread and tagged counts. Deleted messages are excluded, and the author's own messages do not count as unread.
+- The sidebar and channel cards show an unread message badge and a separate `@` tagged badge per channel. The sidebar header also shows overall unread and tagged totals whenever anything is unread.
+- Tagged messages are highlighted in the timeline, with mention spans styled in the message body and a "Tagged you" marker when the current user is tagged.
+- The host can request a user's overall pending counts across their channels in a workspace:
+
+```ruby
+counts = MessageBoard.unread_counts_for(current_user)
+# => { unread: 3, tagged: 1 }
+
+# Explicit tenant key:
+counts = MessageBoard.unread_counts_for(current_user, workspace_key: current_account.id)
+
+# Or let the configured workspace_key callable resolve from a context object:
+counts = MessageBoard.unread_counts_for(current_user, context: current_account)
+```
+
+`unread_counts_for` accepts a host user object or an ID string/integer and returns `{ unread:, tagged: }`, where `tagged` counts unread messages that mention the user directly or through `@channel`. It returns zeros for a workspace with no matching data.
 
 ### Using the host layout
 
@@ -138,7 +167,7 @@ Open <http://localhost:3000>. The seeded accounts are:
 | `bob` | `password` | Member |
 | `carol` | `password` | Member |
 
-Sign in as different users in separate browser windows to try public channel discovery, private channel isolation, joining, unread badges, posting messages, and leaving channels. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
+Sign in as different users in separate browser windows to try public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
 
 ## Running the tests
 
@@ -153,7 +182,7 @@ The suite covers:
 
 - Configuration defaults and host resolver behavior, including UUID-style identifiers
 - Workspace, channel, membership, message, reaction, and mention validations and scopes
-- Integration flows: host login redirect, channel creation, public discovery and join, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, workspace isolation, and HTML/XSS escaping
+- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, tagging with `@handle`/`@channel`, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, and HTML/XSS escaping
 - Installer generation, custom options, idempotence, invalid option handling, and migration copying
 
 The sample app also has a smoke test that can be run independently:
@@ -169,7 +198,7 @@ The engine tests run from the root and use `sample_app`'s test database and copi
 
 - `lib/message_board/` — configuration, host adapter, engine, version
 - `lib/generators/message_board/install/` — installer and initializer template
-- `app/models/message_board/` — ActiveRecord models for workspaces, channels, memberships, messages, reactions, and mentions
+- `app/models/message_board/` — ActiveRecord models for workspaces, channels, memberships, messages, reactions, and mentions, plus the mention resolver
 - `app/controllers/message_board/` — engine controllers and host adapter integration
 - `app/views/message_board/` and `app/views/layouts/message_board/` — standalone UI
 - `app/assets/stylesheets/message_board/` — namespaced engine styles

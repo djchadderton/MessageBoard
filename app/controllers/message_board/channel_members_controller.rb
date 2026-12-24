@@ -87,7 +87,8 @@ module MessageBoard
     def authorize_member_list_access!
       @global_admin = MessageBoard::Host.admin?(chat_current_user)
       @membership = @channel.membership_for(chat_current_user_id)
-      raise ActiveRecord::RecordNotFound if @membership.nil? && !@global_admin
+      public_view = @channel.public_channel? && !@channel.archived?
+      raise ActiveRecord::RecordNotFound if @membership.nil? && !@global_admin && !public_view
     end
 
     def require_global_admin!

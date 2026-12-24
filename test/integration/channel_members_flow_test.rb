@@ -79,6 +79,27 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-message__body", /Before Dave joined/
   end
 
+  test "a signed-in non-member can view a public channel's member list but cannot manage it" do
+    channel = create_channel(workspace: @workspace, name: "public-member-list", creator: @alice)
+    add_member(channel, @bob)
+    sign_in_as @dave
+
+    get chat_paths.channel_members_path(channel)
+    assert_response :success
+    assert_select "h1", "Channel members"
+    assert_select ".mb-member-row", count: 2
+    assert_select "form.mb-member-search", count: 0
+    assert_select ".mb-member-row__actions", count: 0
+
+    assert_no_difference -> { MessageBoard::ChannelMembership.count } do
+      post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+    end
+    assert_response :see_other
+    assert_redirected_to chat_paths.channel_members_path(channel)
+    follow_redirect!
+    assert_select ".mb-flash--alert", /Only admins can manage channel members/
+  end
+
   test "adding an existing member or an unknown user leaves memberships unchanged" do
     channel = create_channel(workspace: @workspace, name: "add-guards", creator: @alice)
     add_member(channel, @bob)

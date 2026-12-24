@@ -11,7 +11,7 @@
         <div>
           <p class="mb-eyebrow">Browse and join conversations</p>
           <h1>Channels</h1>
-          <p class="mb-page-header__lede">Public channels are open to everyone in this workspace. Private channels are visible only to their members.</p>
+          <p class="mb-page-header__lede">Anyone in this workspace can read and post in public channels. Join a public channel to follow unread notifications. Private channels are visible only to their members.</p>
         </div>
         <%= link_to "Create a channel", new_channel_path, class: "mb-button mb-button--primary" %>
       </header>
@@ -26,6 +26,7 @@
           <ul class="mb-card-grid">
             <% chat_sidebar_channels.each do |channel| %>
               <% unread = chat_sidebar_unread_count(channel) %>
+              <% tagged = chat_sidebar_mention_count(channel) %>
               <li class="mb-card">
                 <div class="mb-card__top">
                   <span class="mb-card__icon" aria-hidden="true"><%= channel.private_channel? ? "🔒" : "#" %></span>
@@ -38,8 +39,11 @@
                 <div class="mb-card__footer">
                   <span class="mb-muted"><%= channel.private_channel? ? "Private" : "Public" %></span>
                   <span class="mb-card__actions">
+                    <% if tagged.positive? %>
+                      <span class="mb-badge mb-badge--tagged" title="<%= pluralize(tagged, "unread tagged message") %>">@<%= tagged > 99 ? "99+" : tagged %></span>
+                    <% end %>
                     <% if unread.positive? %>
-                      <span class="mb-badge"><%= unread > 99 ? "99+" : unread %></span>
+                      <span class="mb-badge" title="<%= pluralize(unread, "unread message") %>"><%= unread > 99 ? "99+" : unread %></span>
                     <% end %>
                     <%= link_to "Open", channel_path(channel), class: "mb-button mb-button--secondary mb-button--small" %>
                   </span>
@@ -69,14 +73,17 @@
               <li class="mb-card">
                 <div class="mb-card__top">
                   <span class="mb-card__icon" aria-hidden="true">#</span>
-                  <h3 class="mb-card__title"><%= channel.name %></h3>
+                  <h3 class="mb-card__title"><%= link_to channel.name, channel_path(channel) %></h3>
                 </div>
                 <p class="mb-card__description"><%= channel.topic.presence || "No topic set yet." %></p>
                 <div class="mb-card__footer">
                   <span class="mb-muted"><%= pluralize(channel.memberships.count, "member") %></span>
-                  <%= button_to "Join", channel_membership_path(channel), method: :post,
-                        class: "mb-button mb-button--secondary mb-button--small",
-                        form: { class: "mb-inline-form" } %>
+                  <span class="mb-card__actions">
+                    <%= link_to "Open", channel_path(channel), class: "mb-button mb-button--secondary mb-button--small" %>
+                    <%= button_to "Join", channel_membership_path(channel), method: :post,
+                          class: "mb-button mb-button--secondary mb-button--small",
+                          form: { class: "mb-inline-form" } %>
+                  </span>
                 </div>
               </li>
             <% end %>

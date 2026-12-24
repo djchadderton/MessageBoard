@@ -5,8 +5,13 @@ module MessageBoard
     def create
       channel = chat_workspace.channels.listed.find(params[:channel_id])
       membership = channel.membership_for(chat_current_user_id)
-      raise ActiveRecord::RecordNotFound if membership.nil?
-      raise ActiveRecord::RecordNotFound if membership.hidden_at.present?
+      membership = nil if membership&.hidden_at.present?
+
+      if channel.public_channel?
+        raise ActiveRecord::RecordNotFound if membership.nil? && channel.archived?
+      elsif membership.nil?
+        raise ActiveRecord::RecordNotFound
+      end
 
       if channel.archived?
         redirect_to channel_path(channel), alert: "##{channel.name} is archived and is read-only.", status: :see_other
@@ -16,7 +21,7 @@ module MessageBoard
       message = channel.messages.new(user_id: chat_current_user_id, body: message_params[:body])
 
       if message.save
-        membership.mark_read!(message.id)
+        membership&.mark_read!(message.id)
         redirect_to channel_path(channel, anchor: "message-#{message.id}"), status: :see_other
       else
         redirect_to channel_path(channel), alert: message.errors.full_messages.to_sentence, status: :see_other

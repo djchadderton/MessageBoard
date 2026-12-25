@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-25
+
+### Changed
+
+- Updated gemspec author, contact email, and homepage metadata.
+
 ## [0.1.0] - 2026-12-25
 
 Initial release.
@@ -22,4 +28,5 @@ Initial release.
 - Installer generator that creates the initializer, copies migrations, and mounts the engine.
 - Sample Rails host application and an automated test suite covering models, integration flows, Action Cable authorization, and the installer.
 
+[0.1.1]: https://github.com/djchadderton/MessageBoard/releases/tag/v0.1.1
 [0.1.0]: https://github.com/djchadderton/MessageBoard/releases/tag/v0.1.0

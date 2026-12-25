@@ -10,6 +10,9 @@ MessageBoard.configure do |config|
   config.user_class_name = "User"
   config.current_user = ->(controller) { controller.send(:current_user) }
 
+  # Real-time timeline subscriptions use the default cable_current_user,
+  # which reads `current_user` from ApplicationCable::Connection.
+
   config.workspace_key = ->(_context) { "sample-workspace" }
   config.workspace_name = ->(_context) { "Sample Workspace" }
 

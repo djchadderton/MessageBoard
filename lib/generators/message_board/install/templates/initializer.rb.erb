@@ -19,6 +19,13 @@ MessageBoard.configure do |config|
   # The engine denies access when this returns nil.
   config.current_user = ->(controller) { controller.send(:<%= options[:current_user_method] %>) }
 
+  # Real-time chat updates use Turbo Streams over Action Cable. This callable
+  # receives the Action Cable connection and returns the same signed-in host
+  # user. By default it calls `current_user` on that connection; expose it with
+  # `identified_by :current_user` in ApplicationCable::Connection, or override
+  # this callable to resolve the user from the connection's session/cookies.
+  # config.cable_current_user = ->(connection) { connection.current_user }
+
   # Required for user pickers (channel invites, mentions, and direct messages).
   # Search only inside the current user's workspace or tenant.
   #

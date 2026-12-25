@@ -22,6 +22,7 @@ module MessageBoard
 
       if message.save
         membership&.mark_read!(message.id)
+        MessageBoard::TimelineBroadcaster.message_created(message)
         redirect_to channel_path(channel, anchor: "message-#{message.id}"), status: :see_other
       else
         redirect_to channel_path(channel), alert: message.errors.full_messages.to_sentence, status: :see_other

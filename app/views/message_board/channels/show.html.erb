@@ -3,7 +3,11 @@
 <div class="mb-shell">
   <%= render "message_board/channels/sidebar" %>
 
-  <main class="mb-main">
+  <main class="mb-main" data-mb-current-user-id="<%= chat_current_user_id %>">
+    <%= turbo_stream_from @channel, MessageBoard::TimelineBroadcaster::STREAM_KEY,
+          channel: MessageBoard::TimelineChannel,
+          data: { channel_id: @channel.id } %>
+
     <% if notice.present? || alert.present? %>
       <div class="mb-channel-flash">
         <%= render "message_board/shared/flash" %>
@@ -53,15 +57,14 @@
         <p><%= @channel.topic.presence || "This is the beginning of the channel. Start the conversation below." %></p>
       </div>
 
-      <% if @messages.any? %>
-        <div class="mb-message-list">
-          <%= render partial: "message_board/messages/message", collection: @messages %>
-        </div>
-      <% else %>
-        <div class="mb-timeline__empty">
-          <p>No messages yet. Say hello or share what you are working on.</p>
-        </div>
-      <% end %>
+      <div class="mb-message-list" id="<%= MessageBoard::TimelineBroadcaster::MESSAGE_LIST_ID %>">
+        <%= render partial: "message_board/messages/message", collection: @messages %>
+        <% if @messages.empty? %>
+          <div class="mb-timeline__empty" id="<%= MessageBoard::TimelineBroadcaster::EMPTY_LIST_ID %>">
+            <p>No messages yet. Say hello or share what you are working on.</p>
+          </div>
+        <% end %>
+      </div>
     </section>
 
     <% unless @channel.archived? %>

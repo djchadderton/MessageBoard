@@ -21,6 +21,8 @@ class ChatSmokeTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "h1.mb-channel-title", /smoke-test/
+    assert_select "meta[name='action-cable-url'][content='/cable']"
+    assert_select "turbo-cable-stream-source[channel='MessageBoard::TimelineChannel'][data-channel-id='#{channel.id}']"
 
     post "/chat/channels/#{channel.id}/messages", params: { message: { body: "Hello from the sample host" } }
     assert_response :see_other

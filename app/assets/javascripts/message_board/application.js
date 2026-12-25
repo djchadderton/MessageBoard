@@ -3,6 +3,7 @@
 
   const COMPOSER_SELECTOR = "textarea[data-composer='input']";
   const MENTION_TOKEN = /(^|[^\p{L}\p{N}_@])@([\p{L}\p{N}_.-]*)$/u;
+  const MESSAGE_SELECTOR = "[data-mb-message]";
   const DEBOUNCE_MS = 120;
 
   let current = null;
@@ -339,6 +340,55 @@
     }, 0);
   }
 
+  function currentMessageBoardUserId() {
+    const element = document.querySelector("[data-mb-current-user-id]");
+    return element ? element.dataset.mbCurrentUserId : null;
+  }
+
+  function enhanceMentionedMessage(message) {
+    if (!(message instanceof Element) || !message.matches(MESSAGE_SELECTOR)) return;
+
+    const userId = currentMessageBoardUserId();
+    if (!userId) return;
+
+    const mentionedIds = (message.dataset.mbMentionedUserIds || "")
+      .split(",")
+      .filter((id) => id.length > 0);
+    if (!mentionedIds.includes(userId)) return;
+
+    message.classList.add("mb-message--mention");
+    const meta = message.querySelector(".mb-message__meta");
+    if (!meta || meta.querySelector(".mb-message__mention")) return;
+
+    const marker = document.createElement("span");
+    marker.className = "mb-message__mention";
+    marker.textContent = "Tagged you";
+    meta.append(marker);
+  }
+
+  function enhanceMentionedMessages(root = document) {
+    if (root instanceof Element && root.matches(MESSAGE_SELECTOR)) {
+      enhanceMentionedMessage(root);
+    }
+    if (root.querySelectorAll) {
+      root.querySelectorAll(MESSAGE_SELECTOR).forEach(enhanceMentionedMessage);
+    }
+  }
+
+  function startMentionedMessageObserver() {
+    if (!document.documentElement) return;
+
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof Element) enhanceMentionedMessages(node);
+        });
+      });
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    enhanceMentionedMessages(document);
+  }
+
   document.addEventListener("input", (event) => {
     const input = event.target;
     if (input instanceof HTMLTextAreaElement && input.matches(COMPOSER_SELECTOR)) {
@@ -351,4 +401,11 @@
   document.addEventListener("mousedown", handleDocumentMousedown);
   document.addEventListener("click", handleDocumentClick);
   document.addEventListener("turbo:before-cache", closeCurrent);
+  document.addEventListener("turbo:load", () => enhanceMentionedMessages(document));
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startMentionedMessageObserver);
+  } else {
+    startMentionedMessageObserver();
+  }
 })();

@@ -27,13 +27,14 @@ The current walkthrough scope covers the chat foundation:
 - Pressing Enter or Shift-Enter in the message composer submits the message (while mention suggestions are open, Enter selects the active suggestion)
 - Per-channel unread message and unread tagged-message badges in the sidebar and channel cards, plus overall unread and tagged totals in the sidebar
 - A host API, `MessageBoard.unread_counts_for(user)`, that returns overall unread and unread tagged message counts for a host user in a workspace
+- Real-time timeline updates over Turbo Streams and Action Cable: new messages are appended to other viewers' open channel timelines, the empty-state placeholder is removed, and client-side highlighting marks messages that tag the current viewer
 - A channel timeline showing the latest 50 root messages in chronological order, plus message posting
 - Archived channels remain readable by members but are read-only and cannot be discovered or joined
 - HTML-escaped message rendering and graceful handling of deleted host users ("Former member")
 - Engine-owned tables prefixed `message_board_`
 - A Rails installer that writes the initializer, copies migrations, and mounts the engine
 
-The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are created and surfaced as tagged-message indicators, with `@` autocomplete in the composer, but there is no realtime transport or dedicated mentions inbox yet. There is no Action Cable realtime layer, search, or file attachments. The sample app has Turbo and Stimulus wired through importmap, but the engine forms work as ordinary HTTP requests; JavaScript progressively enhances the composer with mention suggestions and keyboard submission.
+The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are created and surfaced as tagged-message indicators, with `@` autocomplete in the composer, but there is no dedicated mentions inbox yet. There is no search or file attachments. Real-time timeline updates use Turbo Streams over Action Cable; forms still work as ordinary HTTP requests, with JavaScript progressively enhancing the composer (mention suggestions and keyboard submission) and highlighting messages appended by Turbo Streams. The sample app has Turbo and Stimulus wired through importmap.
 
 ## Authentication and host boundary
 
@@ -45,6 +46,7 @@ MessageBoard does not ship login, signup, password reset, sessions, or a user mo
 | `layout` | `"message_board/application"` | Standalone engine layout. Set to your host layout name (for example `"application"`) to render chat inside it. |
 | `user_class_name` | `"User"` | Host user model used only to batch-load display data. |
 | `current_user` | `->(controller) { controller.send(:current_user) }` | Returns the signed-in host user for the current request. Returning `nil` denies access. |
+| `cable_current_user` | `->(connection) { connection.send(:current_user) }` | Returns the signed-in host user for an Action Cable connection. Define `identified_by :current_user` in `ApplicationCable::Connection` (as the sample app does) or override this callable. Returning `nil` rejects real-time subscriptions. |
 | `workspace_key` | `->(_context) { "default" }` | Returns an opaque workspace/tenant key. The engine creates one `MessageBoard::Workspace` per key. |
 | `workspace_name` | `->(_context) { "Team chat" }` | Display name for the workspace. |
 | `display_name` | Inspects `full_name`, `name`, `display_name`, `username`, `login`, `email` | Name shown on messages and avatars. |
@@ -66,6 +68,7 @@ Host user IDs are stored as strings in the engine tables. Integer and UUID prima
 - Members are added as regular members with existing history marked read. Channels do not require an admin member, and any member can leave even if they are the last member.
 - Archived channels remain readable by members but are read-only. They are not discoverable, and non-members cannot open or post to them.
 - Channels and memberships are always looked up through the workspace resolved from the host context, so another workspace's channels return `404`.
+- Real-time timeline subscriptions enforce the same read rules as HTTP channel views: active public channels allow any signed-in user in the workspace, while private channels and archived public channels require a non-hidden membership. The signed Turbo Stream name is also verified before subscribing.
 
 ### Tagging and unread counts
 
@@ -75,7 +78,7 @@ Host user IDs are stored as strings in the engine tables. Integer and UUID prima
 - Each tagged message stores one mention row per tagged host user. `@channel` fans out to the channel's current members at post time, so members added later do not receive retroactive tags. Non-members of public channels do not receive unread or tagged notifications.
 - Unread counts use each membership's read cursor. Opening a channel marks its history read and clears both its unread and tagged counts. Deleted messages are excluded, and the author's own messages do not count as unread.
 - The sidebar and channel cards show an unread message badge and a separate `@` tagged badge per channel. The sidebar header also shows overall unread and tagged totals whenever anything is unread.
-- Tagged messages are highlighted in the timeline, with mention spans styled in the message body and a "Tagged you" marker when the current user is tagged.
+- Tagged messages are highlighted in the timeline, with mention spans styled in the message body and a "Tagged you" marker when the current user is tagged. This highlighting also applies to messages appended by real-time updates.
 - The host can request a user's overall pending counts across their channels in a workspace:
 
 ```ruby
@@ -93,12 +96,27 @@ counts = MessageBoard.unread_counts_for(current_user, context: current_account)
 
 ### Using the host layout
 
-The default standalone layout needs no host layout integration. If you set `config.layout = "application"` to reuse the host layout, remember that the layout is rendered by an engine controller: host route helpers are not automatically available and `root_path` resolves against engine routes. The sample app's `sample_app/app/helpers/application_helper.rb` shows one approach: define small helpers that build host paths from `Rails.application.routes.url_helpers`, and include the engine stylesheet and composer script with:
+The default standalone layout needs no host layout integration. It includes `action_cable_meta_tag`, the Turbo JavaScript asset, the engine stylesheet, and the engine script. If you set `config.layout = "application"` to reuse the host layout, remember that the layout is rendered by an engine controller: host route helpers are not automatically available and `root_path` resolves against engine routes. The sample app's `sample_app/app/helpers/application_helper.rb` shows one approach: define small helpers that build host paths from `Rails.application.routes.url_helpers`. The host layout must also include the Action Cable meta tag and load Turbo, for example with `javascript_importmap_tags` after pinning `@hotwired/turbo-rails` (as the sample app does), or with `javascript_include_tag "turbo", defer: true`:
 
 ```erb
+<%= action_cable_meta_tag %>
 <%= stylesheet_link_tag "message_board/application" %>
 <%= javascript_include_tag "message_board/application", defer: true %>
 ```
+
+### Real-time updates
+
+Channel timelines subscribe to Turbo Streams over Action Cable. When a message is created successfully, the engine broadcasts a stream that removes the empty-timeline placeholder if present and appends the rendered message to the channel's timeline. Other viewers see it appear without reloading. Validation failures and unauthorized posts do not broadcast.
+
+The subscription channel, `MessageBoard::TimelineChannel`, verifies the signed Turbo Stream name and authorizes the Action Cable connection before subscribing. It follows the same rules as channel pages: a signed-in user can subscribe to an active public channel in the workspace, while private channels and archived public channels require membership. Hidden memberships do not grant access.
+
+Host setup for real-time updates:
+
+1. Ensure Action Cable is available at `/cable` and the layout includes `<%= action_cable_meta_tag %>`.
+2. Authenticate Action Cable connections from the host session and expose the same host user object, either with `identified_by :current_user` in `ApplicationCable::Connection` (see the sample app) or by configuring `cable_current_user`.
+3. Load Turbo JS in the host layout.
+4. Configure the Action Cable adapter for your environment in `config/cable.yml` (the sample app uses `async` in development; production hosts should use a shared adapter such as Solid Cable or Redis).
+5. Make sure `workspace_key` can resolve the workspace from an Action Cable connection as well as from a controller; the default lambda accepts either context.
 
 ## Installing in a host app
 
@@ -139,10 +157,11 @@ Invalid options stop the generator before any files are written. The installer o
 Next steps in the host app:
 
 1. Review `config/initializers/message_board.rb` and set `workspace_key` (and `workspace_name`) to match your tenancy model, plus `display_name`, `mention_handle`, and `user_directory` as needed.
-2. Run `bin/rails db:migrate`.
-3. Visit the mount path while signed in through the host app.
+2. Configure Action Cable authentication (`ApplicationCable::Connection`) and add `action_cable_meta_tag` and Turbo to the host layout for real-time updates.
+3. Run `bin/rails db:migrate`.
+4. Visit the mount path while signed in through the host app.
 
-For a multi-tenant host, the workspace resolver is called on every request (and is also written to work for Action Cable connections once realtime is added), so it can read the current account, subdomain, or membership. For example:
+For a multi-tenant host, the workspace resolver is called on every request and for Action Cable connections, so it can read the current account, subdomain, or membership. For example:
 
 ```ruby
 config.workspace_key = ->(context) { Current.account&.id || "default" }
@@ -171,7 +190,7 @@ Open <http://localhost:3000>. The seeded accounts are:
 | `bob` | `password` | Member |
 | `carol` | `password` | Member |
 
-Sign in as different users in separate browser windows to try public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, typing `@` for mention autocomplete, sending with Enter or Shift-Enter, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables.
+Sign in as different users in separate browser windows to try public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, typing `@` for mention autocomplete, sending with Enter or Shift-Enter, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. New messages also appear in real time in other viewers' open channel timelines without a refresh. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables. `sample_app/app/channels/application_cable/connection.rb` authenticates Action Cable connections from the host session.
 
 ## Running the tests
 
@@ -186,7 +205,8 @@ The suite covers:
 
 - Configuration defaults and host resolver behavior, including UUID-style identifiers
 - Workspace, channel, membership, message, reaction, and mention validations and scopes
-- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, and HTML/XSS escaping
+- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, HTML/XSS escaping, Turbo Stream broadcasts and subscription markup
+- Action Cable subscription authorization for public non-members, private members/non-members, archived channels, hidden memberships, cross-workspace channels, tampered stream names, and unauthenticated connections; host `ApplicationCable::Connection` session authentication
 - Installer generation, custom options, idempotence, invalid option handling, and migration copying
 
 The sample app also has a smoke test that can be run independently:
@@ -202,11 +222,12 @@ The engine tests run from the root and use `sample_app`'s test database and copi
 
 - `lib/message_board/` — configuration, host adapter, engine, version
 - `lib/generators/message_board/install/` — installer and initializer template
-- `app/models/message_board/` — ActiveRecord models for workspaces, channels, memberships, messages, reactions, and mentions, plus the mention resolver
+- `app/models/message_board/` — ActiveRecord models for workspaces, channels, memberships, messages, reactions, and mentions, plus the mention resolver and timeline broadcaster
 - `app/controllers/message_board/` — engine controllers and host adapter integration
+- `app/channels/message_board/` — authorized Action Cable subscription channel for timeline updates
 - `app/views/message_board/` and `app/views/layouts/message_board/` — standalone UI
 - `app/assets/stylesheets/message_board/` — namespaced engine styles
-- `app/assets/javascripts/message_board/` — progressive-enhancement composer script (mention autocomplete and keyboard send)
+- `app/assets/javascripts/message_board/` — progressive-enhancement composer script (mention autocomplete, keyboard send, real-time mention highlighting)
 - `config/routes.rb` — engine routes
 - `db/migrate/` — canonical engine migration
 - `sample_app/` — runnable sample host application and its own test

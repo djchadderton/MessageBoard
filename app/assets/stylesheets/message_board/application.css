@@ -167,6 +167,22 @@ body.mb-standalone {
   text-transform: uppercase;
 }
 
+.mb-sidebar__heading-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mb-sidebar__heading-link:hover {
+  color: var(--mb-sidebar-ink);
+  text-decoration: underline;
+}
+
+.mb-sidebar__heading-link:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--mb-focus);
+  outline-offset: 3px;
+}
+
 .mb-sidebar__summary {
   display: flex;
   flex-wrap: wrap;

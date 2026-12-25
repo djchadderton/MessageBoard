@@ -8,7 +8,9 @@
   </div>
 
   <nav class="mb-sidebar__nav" aria-label="Channels">
-    <h2 class="mb-sidebar__heading">Channels</h2>
+    <h2 class="mb-sidebar__heading">
+      <%= link_to "Channels", channels_path, class: "mb-sidebar__heading-link" %>
+    </h2>
 
     <% if chat_sidebar_total_unread.positive? %>
       <div class="mb-sidebar__summary" role="status"

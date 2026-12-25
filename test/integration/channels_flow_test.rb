@@ -26,6 +26,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "header.sample-header", text: /Integration Alice/
     assert_select ".mb-sidebar__workspace", "Sample Workspace"
+    assert_select ".mb-sidebar__heading a[href=?]", chat_paths.channels_path, text: "Channels"
     assert_select "h1", "Channels"
     assert_select ".mb-empty h3", "No conversations yet"
   end

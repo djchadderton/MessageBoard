@@ -8,8 +8,11 @@ module MessageBoard
     # membership is added by global admins through channel member management.
     def create
       channel = chat_workspace.channels.discoverable.find(params[:channel_id])
+      membership = channel.memberships.find_by(user_id: chat_current_user_id)
 
-      unless channel.member?(chat_current_user_id)
+      if membership&.hidden_at.present?
+        membership.update!(hidden_at: nil, last_read_message_id: channel.messages.maximum(:id))
+      elsif membership.nil?
         channel.memberships.create!(
           user_id: chat_current_user_id,
           last_read_message_id: channel.messages.maximum(:id)
@@ -22,7 +25,7 @@ module MessageBoard
     end
 
     def destroy
-      @membership.destroy!
+      @channel.remove_membership!(@membership)
       redirect_to channels_path, notice: "You left ##{@channel.name}.", status: :see_other
     end
 

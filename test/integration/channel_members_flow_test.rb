@@ -104,6 +104,8 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     channel = create_channel(workspace: @workspace, name: "add-guards", creator: @alice)
     add_member(channel, @bob)
     sign_in_as @carol
+    get host_paths.message_board_path
+    assert_response :success
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
       post chat_paths.channel_members_path(channel), params: { user_id: @bob.id }

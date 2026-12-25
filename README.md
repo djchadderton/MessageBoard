@@ -15,7 +15,8 @@ This repository contains the engine and a runnable `sample_app/` host that mount
 
 The current walkthrough scope covers the chat foundation:
 
-- A workspace resolved lazily from a host-defined workspace key, with all engine data scoped to it
+- A workspace resolved lazily from a host-defined workspace key, with all engine data scoped to it; each new workspace starts with a public `#general` channel
+- Signed-in users are automatically subscribed to `#general` the first time they use chat (or request unread counts), with the usual option to leave and rejoin through public channel discovery
 - A channel directory with your channels, public channel discovery, and unread badges
 - Creating public and private channels; the creator joins as the first regular member
 - Public channels can be read and posted in by any signed-in user in the workspace without joining; joining adds a membership so the channel appears in the sidebar and unread badges/notifications start
@@ -62,6 +63,7 @@ Host user IDs are stored as strings in the engine tables. Integer and UUID prima
 ### Authorization model
 
 - All engine endpoints require `MessageBoard::Host.current_user` to return a user. If the host `ApplicationController` already redirects unauthenticated requests, that redirect runs first; otherwise the engine responds with `401 Unauthorized`.
+- Every workspace has a public `#general` channel created automatically. When a signed-in user first uses chat in that workspace, the engine subscribes them to `#general` if they have not subscribed before. Leaving `#general` (or being removed from it) hides that membership so the user is not re-subscribed automatically, and `#general` appears in public channel discovery so they can rejoin.
 - Public channels are listed in discovery and can be joined by any signed-in user in the workspace. Any signed-in user can also open an active public channel, view its timeline and member list, and post without joining.
 - Joining a public channel creates a membership and marks existing history read. Only members receive unread badges/notifications, and only members appear in the channel's member list. Posting as a non-member does not create a membership.
 - Private channels are visible only to their members, and global admin status does not bypass channel membership for reading or posting messages.
@@ -94,7 +96,7 @@ counts = MessageBoard.unread_counts_for(current_user, workspace_key: current_acc
 counts = MessageBoard.unread_counts_for(current_user, context: current_account)
 ```
 
-`unread_counts_for` accepts a host user object or an ID string/integer and returns `{ unread:, tagged: }`, where `tagged` counts unread messages that mention the user directly or through `@channel`. It returns zeros for a workspace with no matching data.
+`unread_counts_for` accepts a host user object or an ID string/integer and returns `{ unread:, tagged: }`, where `tagged` counts unread messages that mention the user directly or through `@channel`. It returns zeros for a workspace with no matching data. Calling it also ensures the user has the default `#general` subscription, so unread `#general` messages are included even before the user opens the chat UI.
 
 ### Using the host layout
 
@@ -212,7 +214,7 @@ Open <http://localhost:3000>. The seeded accounts are:
 | `bob` | `password` | Member |
 | `carol` | `password` | Member |
 
-Sign in as different users in separate browser windows to try public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, typing `@` for mention autocomplete, sending with Enter or Shift-Enter, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. New messages also appear in real time in other viewers' open channel timelines without a refresh. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables. `sample_app/app/channels/application_cable/connection.rb` authenticates Action Cable connections from the host session.
+Sign in as different users in separate browser windows to try the default `#general` channel, public channel discovery, reading and posting in public channels without joining, joining to follow unread badges, private channel isolation, typing `@` for mention autocomplete, sending with Enter or Shift-Enter, tagging with `@username` and `@channel`, unread/tagged indicators, and leaving channels. New messages also appear in real time in other viewers' open channel timelines without a refresh. As the global admin `alice`, open `Members` from a channel header to search the host directory, add members, and remove members. `sample_app/config/initializers/message_board.rb` configures MessageBoard against the sample `User` model and workspace; the engine has no access to sample auth internals beyond the configured callables. `sample_app/app/channels/application_cable/connection.rb` authenticates Action Cable connections from the host session.
 
 ## Running the tests
 
@@ -226,8 +228,8 @@ bundle exec rake test
 The suite covers:
 
 - Configuration defaults and host resolver behavior, including UUID-style identifiers
-- Workspace, channel, membership, message, reaction, and mention validations and scopes
-- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking and scrolling divider boundaries, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, HTML/XSS escaping, Turbo Stream broadcasts and subscription markup
+- Workspace, channel, membership, message, reaction, and mention validations and scopes; default `#general` creation and subscription behavior
+- Integration flows: host login redirect, default `#general` subscription, leaving and rejoining `#general`, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking and scrolling divider boundaries, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, HTML/XSS escaping, Turbo Stream broadcasts and subscription markup
 - Action Cable subscription authorization for public non-members, private members/non-members, archived channels, hidden memberships, cross-workspace channels, tampered stream names, and unauthenticated connections; host `ApplicationCable::Connection` session authentication
 - Installer generation, custom options, idempotence, invalid option handling, and migration copying
 

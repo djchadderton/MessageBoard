@@ -38,6 +38,8 @@ MessageBoard.configure do |config|
 
   # One shared workspace by default. A multi-tenant host can return the same
   # tenant key it uses elsewhere; the engine creates one workspace per key.
+  # Each workspace starts with a public #general channel, and signed-in users
+  # are automatically subscribed to it on their first chat request.
   config.workspace_key = ->(_context) { "default" }
   config.workspace_name = ->(_context) { "Team chat" }
 

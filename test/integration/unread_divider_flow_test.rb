@@ -80,6 +80,9 @@ class MessageBoardUnreadDividerFlowTest < ActionDispatch::IntegrationTest
     archived_channel.update!(archived_at: Time.current)
 
     sign_in_as @bob
+    get host_paths.message_board_path
+    assert_response :success
+
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
       post chat_paths.read_channel_membership_path(public_channel),
            headers: { "Accept" => "text/vnd.turbo-stream.html" }

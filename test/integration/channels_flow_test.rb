@@ -27,8 +27,12 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select "header.sample-header", text: /Integration Alice/
     assert_select ".mb-sidebar__workspace", "Sample Workspace"
     assert_select ".mb-sidebar__heading a[href=?]", chat_paths.channels_path, text: "Channels"
+    assert_select ".mb-sidebar .mb-channel-link", /general/
     assert_select "h1", "Channels"
-    assert_select ".mb-empty h3", "No conversations yet"
+    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", "general"
+    assert_equal "general", @workspace.default_channel.name
+    assert @workspace.default_channel.member?(@alice.id)
+    assert_select ".mb-empty h3", count: 0
   end
 
   test "the standalone layout loads the engine importmap entry point" do
@@ -53,6 +57,10 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
 
   test "a user can create a public channel and becomes its first member" do
     sign_in_as @alice
+    get host_paths.message_board_path
+    assert_response :success
+    assert_select ".mb-sidebar .mb-channel-link", /general/
+    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", "general"
 
     assert_difference(
       -> { MessageBoard::Channel.count } => 1,
@@ -82,7 +90,6 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
 
   test "invalid or duplicate channel names re-render the form with errors" do
     sign_in_as @alice
-    create_channel(workspace: @workspace, name: "general", creator: @alice)
     channel_count = MessageBoard::Channel.count
 
     post chat_paths.channels_path, params: {channel: {name: "!!!", kind: "public"}}
@@ -129,7 +136,8 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-card__title a[href=?]", chat_paths.channel_path(channel), text: "launch"
     assert_select "a[href=?]", chat_paths.channel_path(channel), text: "Open"
     assert_select "form[action=?] button", chat_paths.channel_membership_path(channel), text: "Join"
-    assert_select ".mb-sidebar .mb-channel-link", count: 0
+    assert_select ".mb-sidebar .mb-channel-link", count: 1
+    assert_select ".mb-sidebar .mb-channel-link", /general/
 
     get chat_paths.channel_path(channel)
     assert_response :success
@@ -159,12 +167,13 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".mb-message__body", /Hello from a non-member/
     assert_select ".mb-message__author", "Integration Bob"
-    assert_select ".mb-sidebar .mb-channel-link", count: 0
+    assert_select ".mb-sidebar .mb-channel-link", count: 1
+    assert_select ".mb-sidebar .mb-channel-link", /general/
     assert_select ".mb-sidebar .mb-badge", count: 0
 
     get host_paths.message_board_path
     assert_response :success
-    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", count: 0
+    assert_select ".mb-section[aria-labelledby='your-channels-heading'] .mb-card__title", "general"
     assert_select ".mb-section[aria-labelledby='discover-heading'] .mb-card__title", /launch/
     assert_select ".mb-sidebar .mb-badge", count: 0
   end
@@ -277,7 +286,8 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".mb-flash--notice", /You left #leavable/
     assert_select ".mb-sidebar", text: /leavable/, count: 0
-    assert_select ".mb-sidebar__empty"
+    assert_select ".mb-sidebar .mb-channel-link", /general/
+    assert_select ".mb-sidebar__empty", count: 0
     assert_select ".mb-card__title", /leavable/
   end
 

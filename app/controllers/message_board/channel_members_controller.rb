@@ -67,7 +67,7 @@ module MessageBoard
     def destroy
       target_user_id = @target_membership.user_id
       member_name = display_name_for(target_user_id)
-      @target_membership.destroy!
+      @channel.remove_membership!(@target_membership)
 
       if target_user_id == chat_current_user_id
         redirect_to channels_path, notice: "You left ##{@channel.name}.", status: :see_other
@@ -100,7 +100,7 @@ module MessageBoard
     end
 
     def set_target_membership
-      @target_membership = @channel.memberships.find(params[:id])
+      @target_membership = @channel.memberships.visible.find(params[:id])
     end
 
     def display_name_for(user_id)

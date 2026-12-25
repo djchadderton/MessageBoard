@@ -7,6 +7,7 @@ module MessageBoard
     helper MessageBoard::ApplicationHelper
 
     before_action :require_message_board_user!
+    before_action :ensure_default_channel_subscription!
 
     rescue_from MessageBoard::NotAuthenticated, with: :message_board_unauthenticated
 
@@ -34,6 +35,10 @@ module MessageBoard
 
     def require_message_board_user!
       chat_current_user
+    end
+
+    def ensure_default_channel_subscription!
+      chat_workspace.subscribe_default_member!(chat_current_user_id)
     end
 
     def message_board_unauthenticated
@@ -66,12 +71,12 @@ module MessageBoard
     def load_chat_sidebar
       channels = chat_workspace.channels.listed
         .joins(:memberships)
-        .where(message_board_channel_memberships: { user_id: chat_current_user_id })
+        .where(message_board_channel_memberships: { user_id: chat_current_user_id, hidden_at: nil })
         .order(:name)
         .distinct
         .to_a
 
-      memberships = ChannelMembership
+      memberships = ChannelMembership.visible
         .where(user_id: chat_current_user_id, channel_id: channels.map(&:id))
         .index_by(&:channel_id)
 

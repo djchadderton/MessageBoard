@@ -38,6 +38,7 @@ module MessageBoard
       end
       return { unread: 0, tagged: 0 } if workspace.nil?
 
+      workspace.subscribe_default_member!(user_id)
       memberships = ChannelMembership.visible
         .joins(:channel)
         .where(user_id: user_id, message_board_channels: { workspace_id: workspace.id })

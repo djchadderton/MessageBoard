@@ -43,11 +43,25 @@ module MessageBoard
     end
 
     def membership_for(user_id)
-      memberships.find_by(user_id: user_id.to_s)
+      memberships.visible.find_by(user_id: user_id.to_s)
     end
 
     def member?(user_id)
-      memberships.exists?(user_id: user_id.to_s)
+      memberships.visible.exists?(user_id: user_id.to_s)
+    end
+
+    def default_channel?
+      workspace.default_channel&.id == id
+    end
+
+    # Leaving #general hides the membership so the default-channel
+    # subscription does not immediately re-add a user who chose to leave.
+    def remove_membership!(membership)
+      if default_channel?
+        membership.update!(hidden_at: Time.current)
+      else
+        membership.destroy!
+      end
     end
 
 

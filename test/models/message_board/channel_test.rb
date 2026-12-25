@@ -22,17 +22,17 @@ class MessageBoardChannelTest < ActiveSupport::TestCase
   end
 
   test "names are unique per workspace regardless of input case" do
-    create_channel(workspace: @workspace, name: "General", creator: @creator)
-    duplicate = @workspace.channels.new(kind: "public", name: "GENERAL", created_by_id: @creator.id.to_s)
+    create_channel(workspace: @workspace, name: "General Chat", creator: @creator)
+    duplicate = @workspace.channels.new(kind: "public", name: "GENERAL CHAT", created_by_id: @creator.id.to_s)
 
     assert_not duplicate.valid?
     assert_includes duplicate.errors[:name], "has already been taken"
   end
 
   test "the same name can be used in a different workspace" do
-    create_channel(workspace: @workspace, name: "General", creator: @creator)
+    create_channel(workspace: @workspace, name: "Shared Room", creator: @creator)
     other_workspace = MessageBoard::Workspace.for_host_key!("second-workspace", name: "Second")
-    other_channel = create_channel(workspace: other_workspace, name: "General", creator: @creator)
+    other_channel = create_channel(workspace: other_workspace, name: "Shared Room", creator: @creator)
 
     assert_predicate other_channel, :persisted?
   end
@@ -69,10 +69,13 @@ class MessageBoardChannelTest < ActiveSupport::TestCase
     archived.update!(archived_at: Time.current)
     @workspace.channels.create!(kind: "direct", dm_key: "dm-1", created_by_id: @creator.id.to_s)
 
-    assert_equal %w[archived-room private-room public-room], MessageBoard::Channel.listed.order(:name).pluck(:name)
-    assert_equal %w[private-room public-room], MessageBoard::Channel.listed.active.order(:name).pluck(:name)
+    assert_equal %w[archived-room general private-room public-room],
+                 MessageBoard::Channel.listed.order(:name).pluck(:name)
+    assert_equal %w[general private-room public-room],
+                 MessageBoard::Channel.listed.active.order(:name).pluck(:name)
     assert_not_includes MessageBoard::Channel.listed.active, archived
-    assert_equal [public_channel], MessageBoard::Channel.discoverable.to_a
+    assert_equal [@workspace.default_channel, public_channel],
+                 MessageBoard::Channel.discoverable.order(:name).to_a
   end
 
   test "membership helpers reflect membership and archived state" do

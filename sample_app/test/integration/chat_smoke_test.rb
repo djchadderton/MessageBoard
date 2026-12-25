@@ -38,6 +38,8 @@ class ChatSmokeTest < ActionDispatch::IntegrationTest
     assert_select ".mb-message__body", /Hello from the sample host/
     assert_select ".mb-message__author", "Sam Smoke"
     assert_select "article[data-controller='message-board--mention'][data-mb-message]"
+    assert_select ".mb-timeline[data-controller='message-board--timeline']" \
+                  "[data-message-board--timeline-has-unread-value='false']"
 
     get "/chat/channels/#{channel.id}/members"
     assert_response :success

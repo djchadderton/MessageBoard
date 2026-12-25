@@ -26,6 +26,7 @@ The current walkthrough scope covers the chat foundation:
 - `@` mention autocomplete in the message composer, backed by current channel members and the tenant-scoped host directory, with keyboard navigation and suggestion insertion, implemented as a Stimulus controller over the ordinary HTTP form
 - Pressing Enter or Shift-Enter in the message composer submits the message (while mention suggestions are open, Enter selects the active suggestion)
 - Real-time mention highlighting is handled by a Stimulus controller on each message, including messages appended by Turbo Streams
+- Unread channels show a red unread-messages divider at the first unread message; entering the channel scrolls to that divider (or to the bottom when nothing is unread), and scrolling to the bottom marks the channel read and refreshes the sidebar unread/tagged counts
 - Per-channel unread message and unread tagged-message badges in the sidebar and channel cards, plus overall unread and tagged totals in the sidebar
 - A host API, `MessageBoard.unread_counts_for(user)`, that returns overall unread and unread tagged message counts for a host user in a workspace
 - Real-time timeline updates over Turbo Streams and Action Cable: new messages are appended to other viewers' open channel timelines, the empty-state placeholder is removed, and client-side highlighting marks messages that tag the current viewer
@@ -77,7 +78,7 @@ Host user IDs are stored as strings in the engine tables. Integer and UUID prima
 - Mentioning yourself, duplicate handles, and unknown handles are ignored. Tags of current channel members resolve without a directory; other `@handle` tags resolve through the tenant-scoped `user_directory`.
 - Typing `@` in the composer searches current channel members and, when present, the tenant-scoped `user_directory`; `@channel` is always offered first. Suggestions can be chosen with Arrow keys plus Enter/Tab or by clicking, and inserting a suggestion completes the `@handle` token in place.
 - Each tagged message stores one mention row per tagged host user. `@channel` fans out to the channel's current members at post time, so members added later do not receive retroactive tags. Non-members of public channels do not receive unread or tagged notifications.
-- Unread counts use each membership's read cursor. Opening a channel marks its history read and clears both its unread and tagged counts. Deleted messages are excluded, and the author's own messages do not count as unread.
+- Unread counts use each membership's read cursor. Opening a channel scrolls to a red "Unread messages" divider before the first unread message instead of marking everything read immediately. Scrolling to the bottom of that channel posts to the membership read endpoint, advances the cursor, and refreshes the sidebar badges and overall totals. Deleted messages are excluded, and the author's own messages do not count as unread.
 - The sidebar and channel cards show an unread message badge and a separate `@` tagged badge per channel. The sidebar header also shows overall unread and tagged totals whenever anything is unread.
 - Tagged messages are highlighted in the timeline, with mention spans styled in the message body and a "Tagged you" marker when the current user is tagged. This highlighting also applies to messages appended by real-time updates.
 - The host can request a user's overall pending counts across their channels in a workspace:
@@ -226,7 +227,7 @@ The suite covers:
 
 - Configuration defaults and host resolver behavior, including UUID-style identifiers
 - Workspace, channel, membership, message, reaction, and mention validations and scopes
-- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, HTML/XSS escaping, Turbo Stream broadcasts and subscription markup
+- Integration flows: host login redirect, channel creation, public discovery and join, non-member reading/posting in public channels without notifications, private channel denial, global admin member management, member listing and directory search, adding and removing members, leaving a channel with zero members, missing-directory and unknown-user handling, archived read-only channels, unread tracking and scrolling divider boundaries, tagging with `@handle`/`@channel`, mention autocomplete authorization/search, composer wiring and keyboard submission, per-channel and overall unread/tagged indicators, host unread count API, workspace isolation, HTML/XSS escaping, Turbo Stream broadcasts and subscription markup
 - Action Cable subscription authorization for public non-members, private members/non-members, archived channels, hidden memberships, cross-workspace channels, tampered stream names, and unauthenticated connections; host `ApplicationCable::Connection` session authentication
 - Installer generation, custom options, idempotence, invalid option handling, and migration copying
 
@@ -248,7 +249,7 @@ The engine tests run from the root and use `sample_app`'s test database and copi
 - `app/channels/message_board/` — authorized Action Cable subscription channel for timeline updates
 - `app/views/message_board/` and `app/views/layouts/message_board/` — standalone UI
 - `app/assets/stylesheets/message_board/` — namespaced engine styles
-- `app/assets/javascripts/message_board/` — Stimulus controllers and entrypoint for mention autocomplete, keyboard send, and real-time mention highlighting
+- `app/assets/javascripts/message_board/` — Stimulus controllers and entrypoint for mention autocomplete, keyboard send, real-time mention highlighting, and timeline scroll/unread tracking
 - `config/importmap.rb` — engine importmap pins for Turbo, Stimulus, the entrypoint, and controllers
 - `config/routes.rb` — engine routes
 - `db/migrate/` — canonical engine migration

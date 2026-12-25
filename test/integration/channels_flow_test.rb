@@ -45,6 +45,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     end
     assert_select "script[type='module']", text: /import "message_board\/application"/
     assert_select "form.mb-composer[data-controller='message-board--composer']"
+    assert_select ".mb-timeline[data-controller='message-board--timeline']"
   ensure
     MessageBoard.config.layout = previous_layout
   end
@@ -308,7 +309,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
 
   test "joining a channel resets unread history to the latest message" do
     channel = create_channel(workspace: @workspace, name: "unread-room", creator: @alice)
-    channel.messages.create!(user_id: @alice.id.to_s, body: "Before Bob joined")
+    read_message = channel.messages.create!(user_id: @alice.id.to_s, body: "Before Bob joined")
 
     sign_in_as @bob
     post chat_paths.channel_membership_path(channel)
@@ -316,6 +317,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-sidebar .mb-badge", count: 0
 
     channel.messages.create!(user_id: @alice.id.to_s, body: "After Bob joined")
+    unread_message = channel.messages.order(:id).last
 
     get host_paths.message_board_path
     assert_response :success
@@ -324,7 +326,16 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
 
     get chat_paths.channel_path(channel)
     assert_response :success
-    assert_equal channel.messages.maximum(:id), channel.membership_for(@bob.id).reload.last_read_message_id
+    assert_select ".mb-timeline[data-message-board--timeline-has-unread-value='true']"
+    assert_select "#mb-unread-divider + article#message-#{unread_message.id}"
+    assert_select "#message-#{read_message.id} + #mb-unread-divider"
+    assert_equal read_message.id, channel.membership_for(@bob.id).reload.last_read_message_id
+
+    post chat_paths.read_channel_membership_path(channel),
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_select "turbo-stream[action='replace'][target='mb-sidebar']"
+    assert_equal unread_message.id, channel.membership_for(@bob.id).reload.last_read_message_id
 
     get host_paths.message_board_path
     assert_select ".mb-sidebar .mb-badge", count: 0

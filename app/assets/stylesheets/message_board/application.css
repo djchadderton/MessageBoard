@@ -890,6 +890,29 @@ body.mb-standalone {
   padding-top: 14px;
 }
 
+.mb-unread-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+  color: var(--mb-badge);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mb-unread-divider__line {
+  flex: 1;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--mb-badge);
+}
+
+.mb-unread-divider__label {
+  flex: none;
+}
+
 .mb-message {
   display: flex;
   align-items: flex-start;

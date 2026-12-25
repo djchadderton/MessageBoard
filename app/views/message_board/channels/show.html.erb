@@ -50,7 +50,14 @@
       </div>
     <% end %>
 
-    <section class="mb-timeline" id="messages" aria-label="Messages in <%= @channel.name %>" tabindex="-1">
+    <section class="mb-timeline"
+             id="messages"
+             aria-label="Messages in <%= @channel.name %>"
+             tabindex="-1"
+             data-controller="message-board--timeline"
+             data-message-board--timeline-read-url-value="<%= read_channel_membership_path(@channel) %>"
+             data-message-board--timeline-has-unread-value="<%= @has_unread_messages %>"
+             data-action="scroll->message-board--timeline#handleScroll">
       <div class="mb-timeline__start">
         <span class="mb-timeline__marker" aria-hidden="true">#</span>
         <h2>Welcome to #<%= @channel.name %></h2>
@@ -58,7 +65,21 @@
       </div>
 
       <div class="mb-message-list" id="<%= MessageBoard::TimelineBroadcaster::MESSAGE_LIST_ID %>">
-        <%= render partial: "message_board/messages/message", collection: @messages %>
+        <% @messages.each do |message| %>
+          <% if message.id == @unread_message_id %>
+            <div class="mb-unread-divider"
+                 id="mb-unread-divider"
+                 role="separator"
+                 aria-label="Unread messages"
+                 data-mb-unread-divider
+                 data-message-board--timeline-target="divider">
+              <span class="mb-unread-divider__line" aria-hidden="true"></span>
+              <span class="mb-unread-divider__label">Unread messages</span>
+              <span class="mb-unread-divider__line" aria-hidden="true"></span>
+            </div>
+          <% end %>
+          <%= render "message_board/messages/message", message: message %>
+        <% end %>
         <% if @messages.empty? %>
           <div class="mb-timeline__empty" id="<%= MessageBoard::TimelineBroadcaster::EMPTY_LIST_ID %>">
             <p>No messages yet. Say hello or share what you are working on.</p>

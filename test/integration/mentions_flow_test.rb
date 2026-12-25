@@ -43,6 +43,20 @@ class MessageBoardMentionsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-message__mention", count: 2, text: "Tagged you"
     assert_select "#message-#{direct.id}.mb-message--mention .mb-mention", text: "@mention-flow-bob"
     assert_select ".mb-message__body .mb-mention--channel", text: "@channel"
+    assert_select ".mb-timeline[data-controller='message-board--timeline']"
+    assert_select ".mb-timeline[data-message-board--timeline-has-unread-value='true']"
+    assert_select "#mb-unread-divider[role='separator'][aria-label='Unread messages']"
+    assert_select "#mb-unread-divider + article#message-#{direct.id}"
+    assert_select ".mb-sidebar .mb-channel-link.is-active.has-unread-mention", count: 1
+    assert_nil tagged_channel.membership_for(@bob.id).last_read_message_id
+
+    post chat_paths.read_channel_membership_path(tagged_channel),
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_select "turbo-stream[action='replace'][target='mb-sidebar']"
+    assert_includes response.body, "mb-sidebar"
+    membership = tagged_channel.membership_for(@bob.id)
+    assert_equal tagged_channel.messages.maximum(:id), membership.reload.last_read_message_id
 
     get host_paths.message_board_path
     assert_response :success

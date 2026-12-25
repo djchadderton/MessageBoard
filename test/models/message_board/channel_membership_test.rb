@@ -64,6 +64,22 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
     assert_equal 1, membership.unread_count
   end
 
+  test "unread_message? matches the unread query rules for a loaded message" do
+    membership = add_member(@channel, @bob, last_read_message_id: nil)
+    unrelated = @channel.messages.create!(user_id: @alice.id.to_s, body: "Other user's message")
+    own = @channel.messages.create!(user_id: @bob.id.to_s, body: "Own message")
+    deleted = @channel.messages.create!(user_id: @alice.id.to_s, body: "Deleted", deleted_at: Time.current)
+    reply = @channel.messages.create!(user_id: @alice.id.to_s, body: "Reply", parent: unrelated)
+
+    assert membership.unread_message?(unrelated)
+    assert_not membership.unread_message?(own)
+    assert_not membership.unread_message?(deleted)
+    assert_not membership.unread_message?(reply)
+
+    membership.mark_read!(unrelated.id)
+    assert_not membership.reload.unread_message?(unrelated)
+  end
+
   test "mark_read is a no-op for an empty channel without a cursor" do
     membership = add_member(@channel, @bob)
 

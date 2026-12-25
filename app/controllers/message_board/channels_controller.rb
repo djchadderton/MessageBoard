@@ -16,11 +16,11 @@ module MessageBoard
 
       if @membership.nil?
         raise ActiveRecord::RecordNotFound unless @channel.public_channel? && !@channel.archived?
-      else
-        @membership.mark_read!
       end
 
       @messages = @channel.messages.top_level.visible.includes(:mentions).order(:id).last(50)
+      @unread_message_id = @messages.find { |message| @membership&.unread_message?(message) }&.id
+      @has_unread_messages = chat_sidebar_unread_count(@channel).positive?
       load_chat_users(@messages.map(&:user_id))
       @member_count = @channel.memberships.count
       @message = Message.new

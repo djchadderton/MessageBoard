@@ -25,6 +25,15 @@ module MessageBoard
       unread_messages.count
     end
 
+    def unread_message?(message)
+      return false if message.nil?
+      return false unless message.parent_id.nil? && message.deleted_at.nil?
+      return false if message.user_id.to_s == user_id.to_s
+      return true if last_read_message_id.nil?
+
+      message.id > last_read_message_id
+    end
+
     # Unread messages that mention this user directly or through @channel.
     def unread_mention_count
       unread_messages.joins(:mentions)

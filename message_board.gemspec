@@ -5,13 +5,13 @@ require_relative "lib/message_board/version"
 Gem::Specification.new do |spec|
   spec.name = "message_board"
   spec.version = MessageBoard::VERSION
-  spec.authors = ["MessageBoard contributors"]
-  spec.email = ["maintainers@example.com"]
+  spec.authors = ["David Chadderton"]
+  spec.email = ["david@chadderton.com"]
 
   spec.summary = "A Slack-like message board engine for Rails using the host app's accounts"
   spec.description = "A mountable Rails engine that adds channels, messages, threads, and direct messages " \
                      "to an existing application without duplicating its authentication or user model."
-  spec.homepage = "https://example.com/message_board"
+  spec.homepage = "https://github.com/djchadderton/MessageBoard"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2.0"
 

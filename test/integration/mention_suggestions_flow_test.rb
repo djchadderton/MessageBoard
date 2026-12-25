@@ -107,17 +107,28 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to host_paths.login_path
   end
 
-  test "the channel composer wires up mention suggestions and the engine script" do
+  test "the channel composer wires up mention suggestions through Stimulus and the importmap" do
     channel = create_channel(workspace: @workspace, name: "suggest-composer", creator: @alice)
+    channel.messages.create!(user_id: @alice.id.to_s, body: "Hi @suggest-bob")
     sign_in_as @alice
 
     get chat_paths.channel_path(channel)
     assert_response :success
-    assert_select "form.mb-composer[data-mb-mention-url=?]",
+    assert_select "form.mb-composer[data-controller='message-board--composer'][data-mb-mention-url=?]",
                   chat_paths.channel_mention_suggestions_path(channel)
-    assert_select "textarea[data-composer='input'][aria-autocomplete='list'][aria-controls='mb-composer-mentions']"
-    assert_select "#mb-composer-mentions[data-mb-mention-menu][role='listbox'][hidden]"
-    assert_select "script[src*='message_board/application']"
+    assert_select "form.mb-composer[data-action*='message-board--composer#handleInput']" \
+                  "[data-action*='message-board--composer#handleKeydown']" \
+                  "[data-action*='message-board--composer#handleWindowClick']"
+    assert_select "textarea[data-composer='input'][data-message-board--composer-target='input']" \
+                  "[aria-autocomplete='list'][aria-controls='mb-composer-mentions']"
+    assert_select "#mb-composer-mentions[data-mb-mention-menu][data-message-board--composer-target='menu']" \
+                  "[data-action*='message-board--composer#handleMenuClick'][role='listbox'][hidden]"
+    assert_select "article#message-#{channel.messages.last.id}[data-controller='message-board--mention']" \
+                  "[data-mb-message][data-mb-mentioned-user-ids=?]", @bob.id.to_s
+    assert_select "script[type='importmap']" do |elements|
+      assert_includes elements.first.text, '"message_board/application"'
+    end
+    assert_select "script[type='module']", text: /import "application"/
   end
 
   private

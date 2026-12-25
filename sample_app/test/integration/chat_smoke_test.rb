@@ -23,6 +23,13 @@ class ChatSmokeTest < ActionDispatch::IntegrationTest
     assert_select "h1.mb-channel-title", /smoke-test/
     assert_select "meta[name='action-cable-url'][content='/cable']"
     assert_select "turbo-cable-stream-source[channel='MessageBoard::TimelineChannel'][data-channel-id='#{channel.id}']"
+    assert_select "form.mb-composer[data-controller='message-board--composer']" do
+      assert_select "textarea[data-message-board--composer-target='input'][data-composer='input']"
+      assert_select "#mb-composer-mentions[data-message-board--composer-target='menu']"
+    end
+    assert_select "script[type='importmap']" do |elements|
+      assert_includes elements.first.text, '"message_board/controllers"'
+    end
 
     post "/chat/channels/#{channel.id}/messages", params: { message: { body: "Hello from the sample host" } }
     assert_response :see_other
@@ -30,6 +37,7 @@ class ChatSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".mb-message__body", /Hello from the sample host/
     assert_select ".mb-message__author", "Sam Smoke"
+    assert_select "article[data-controller='message-board--mention'][data-mb-message]"
 
     get "/chat/channels/#{channel.id}/members"
     assert_response :success

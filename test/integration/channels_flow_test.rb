@@ -30,6 +30,25 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-empty h3", "No conversations yet"
   end
 
+  test "the standalone layout loads the engine importmap entry point" do
+    channel = create_channel(workspace: @workspace, name: "standalone-layout", creator: @alice)
+    sign_in_as @alice
+    previous_layout = MessageBoard.config.layout
+    MessageBoard.config.layout = "message_board/application"
+
+    get chat_paths.channel_path(channel)
+
+    assert_response :success
+    assert_select "meta[name='action-cable-url'][content='/cable']"
+    assert_select "script[type='importmap']" do |elements|
+      assert_includes elements.first.text, '"message_board/application"'
+    end
+    assert_select "script[type='module']", text: /import "message_board\/application"/
+    assert_select "form.mb-composer[data-controller='message-board--composer']"
+  ensure
+    MessageBoard.config.layout = previous_layout
+  end
+
   test "a user can create a public channel and becomes its first member" do
     sign_in_as @alice
 

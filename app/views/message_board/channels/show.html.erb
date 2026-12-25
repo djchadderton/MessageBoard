@@ -73,7 +73,18 @@
               url: channel_messages_path(@channel),
               method: :post,
               class: "mb-composer",
-              data: { mb_mention_url: channel_mention_suggestions_path(@channel) } do |form| %>
+              data: {
+                controller: "message-board--composer",
+                mb_mention_url: channel_mention_suggestions_path(@channel),
+                action: [
+                  "input->message-board--composer#handleInput",
+                  "keydown->message-board--composer#handleKeydown",
+                  "focusin->message-board--composer#handleFocusIn",
+                  "focusout->message-board--composer#handleFocusOut",
+                  "click@window->message-board--composer#handleWindowClick",
+                  "turbo:before-cache@document->message-board--composer#beforeCache"
+                ].join(" ")
+              } do |form| %>
           <div class="mb-composer__field">
             <%= form.label :body, "Message ##{@channel.name}", class: "mb-sr-only" %>
             <%= form.text_area :body,
@@ -82,7 +93,10 @@
                   maxlength: MessageBoard::Message::MAX_BODY_LENGTH,
                   placeholder: "Message ##{@channel.name}",
                   class: "mb-composer__input",
-                  data: { composer: "input" },
+                  data: {
+                    composer: "input",
+                    "message-board--composer-target": "input"
+                  },
                   aria: {
                     autocomplete: "list",
                     controls: "mb-composer-mentions",
@@ -91,6 +105,8 @@
             <div class="mb-composer__mentions"
                  id="mb-composer-mentions"
                  data-mb-mention-menu
+                 data-message-board--composer-target="menu"
+                 data-action="mousedown->message-board--composer#handleMenuMousedown click->message-board--composer#handleMenuClick"
                  role="listbox"
                  aria-label="Mention suggestions"
                  hidden></div>

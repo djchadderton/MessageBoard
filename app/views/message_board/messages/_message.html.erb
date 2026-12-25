@@ -3,6 +3,7 @@
 <% tagged_current_user = local_assigns.key?(:tagged_current_user) ? local_assigns[:tagged_current_user] : mentioned_user_ids.include?(chat_current_user_id.to_s) %>
 <article class="mb-message<%= " mb-message--mention" if tagged_current_user %>"
          id="message-<%= message.id %>"
+         data-controller="message-board--mention"
          data-mb-message
          data-mb-mentioned-user-ids="<%= mentioned_user_ids.join(",") %>">
   <div class="mb-avatar" aria-hidden="true"><%= chat_initials(author_name) %></div>

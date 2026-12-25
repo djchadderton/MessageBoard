@@ -25,7 +25,7 @@ Visit <http://localhost:3000>. The engine redirects unauthenticated visitors to 
 - `app/channels/application_cable/connection.rb` authenticates Action Cable connections from the host session (`session[:user_id]`) and exposes `current_user`, which the engine uses for real-time timeline subscriptions.
 - `config/cable.yml` uses the `async` adapter in development and the `test` adapter in tests; production expects Redis via `REDIS_URL`.
 - `config/routes.rb` mounts `MessageBoard::Engine` at `/chat` and defines login/logout routes.
-- `app/views/layouts/application.html.erb` renders the engine inside the sample host layout and includes the Action Cable meta tag, engine stylesheet, engine script, and Turbo via importmap. `app/helpers/application_helper.rb` builds host paths explicitly because host route helpers are not automatically available inside the mounted engine.
+- `app/views/layouts/application.html.erb` renders the engine inside the sample host layout and includes the Action Cable meta tag, engine stylesheet, and `javascript_importmap_tags`. `app/javascript/application.js` imports Turbo and the host Stimulus application, then registers the engine controllers from `message_board/controllers`; the engine contributes its own importmap pins. `app/helpers/application_helper.rb` builds host paths explicitly because host route helpers are not automatically available inside the mounted engine.
 - `db/migrate/20261224133832_create_message_board_tables.rb` was copied by `bin/rails generate message_board:install chat`.
 
 To re-run the installer against this app (it skips existing files):

@@ -8,8 +8,7 @@
     <%= csp_meta_tag %>
     <%= action_cable_meta_tag %>
     <%= stylesheet_link_tag "message_board/application", "data-turbo-track": "reload" %>
-    <%= javascript_include_tag "turbo", defer: true, "data-turbo-track": "reload" %>
-    <%= javascript_include_tag "message_board/application", defer: true, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags "message_board/application" %>
     <%= yield :head %>
   </head>
   <body class="mb-standalone">

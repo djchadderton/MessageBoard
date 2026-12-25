@@ -23,8 +23,9 @@ The current walkthrough scope covers the chat foundation:
 - Global channel administration through `admin_check`: global admins can search the configured `user_directory` to add people to any channel in their workspace and remove members from any channel
 - Channel members and public-channel viewers can see the member list; no per-channel admin or role membership is stored
 - Tagging people in messages with `@handle` (matching the host `mention_handle`) or `@channel` to tag every current channel member, with mention highlighting and a "Tagged you" marker
-- `@` mention autocomplete in the message composer, backed by current channel members and the tenant-scoped host directory, with keyboard navigation and suggestion insertion
+- `@` mention autocomplete in the message composer, backed by current channel members and the tenant-scoped host directory, with keyboard navigation and suggestion insertion, implemented as a Stimulus controller over the ordinary HTTP form
 - Pressing Enter or Shift-Enter in the message composer submits the message (while mention suggestions are open, Enter selects the active suggestion)
+- Real-time mention highlighting is handled by a Stimulus controller on each message, including messages appended by Turbo Streams
 - Per-channel unread message and unread tagged-message badges in the sidebar and channel cards, plus overall unread and tagged totals in the sidebar
 - A host API, `MessageBoard.unread_counts_for(user)`, that returns overall unread and unread tagged message counts for a host user in a workspace
 - Real-time timeline updates over Turbo Streams and Action Cable: new messages are appended to other viewers' open channel timelines, the empty-state placeholder is removed, and client-side highlighting marks messages that tag the current viewer
@@ -34,7 +35,7 @@ The current walkthrough scope covers the chat foundation:
 - Engine-owned tables prefixed `message_board_`
 - A Rails installer that writes the initializer, copies migrations, and mounts the engine
 
-The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are created and surfaced as tagged-message indicators, with `@` autocomplete in the composer, but there is no dedicated mentions inbox yet. There is no search or file attachments. Real-time timeline updates use Turbo Streams over Action Cable; forms still work as ordinary HTTP requests, with JavaScript progressively enhancing the composer (mention suggestions and keyboard submission) and highlighting messages appended by Turbo Streams. The sample app has Turbo and Stimulus wired through importmap.
+The schema also includes tables and model validations for future direct-message channels, threads, and reactions; those features do not have controllers or UI yet. Mention rows are created and surfaced as tagged-message indicators, with `@` autocomplete in the composer, but there is no dedicated mentions inbox yet. There is no search or file attachments. Real-time timeline updates use Turbo Streams over Action Cable; forms still work as ordinary HTTP requests, with JavaScript progressively enhancing the composer (mention suggestions and keyboard submission) and highlighting messages appended by Turbo Streams. The sample app has Turbo and Stimulus wired through importmap, and the engine contributes its controller pins and modules through `importmap-rails`.
 
 ## Authentication and host boundary
 
@@ -96,13 +97,33 @@ counts = MessageBoard.unread_counts_for(current_user, context: current_account)
 
 ### Using the host layout
 
-The default standalone layout needs no host layout integration. It includes `action_cable_meta_tag`, the Turbo JavaScript asset, the engine stylesheet, and the engine script. If you set `config.layout = "application"` to reuse the host layout, remember that the layout is rendered by an engine controller: host route helpers are not automatically available and `root_path` resolves against engine routes. The sample app's `sample_app/app/helpers/application_helper.rb` shows one approach: define small helpers that build host paths from `Rails.application.routes.url_helpers`. The host layout must also include the Action Cable meta tag and load Turbo, for example with `javascript_importmap_tags` after pinning `@hotwired/turbo-rails` (as the sample app does), or with `javascript_include_tag "turbo", defer: true`:
+The default standalone layout needs no host layout integration. It includes `action_cable_meta_tag`, the engine stylesheet, and `javascript_importmap_tags "message_board/application"`, which loads Turbo, Stimulus, and the engine controllers through `importmap-rails`. The engine contributes its own importmap pins automatically. If you set `config.layout = "application"` to reuse the host layout, remember that the layout is rendered by an engine controller: host route helpers are not automatically available and `root_path` resolves against engine routes. The sample app's `sample_app/app/helpers/application_helper.rb` shows one approach: define small helpers that build host paths from `Rails.application.routes.url_helpers`. The host layout must also include the Action Cable meta tag and load Turbo, Stimulus, and the engine's Stimulus controllers. With `importmap-rails`, include `javascript_importmap_tags` and register the engine controllers from the host JavaScript (as the sample app does):
 
 ```erb
 <%= action_cable_meta_tag %>
 <%= stylesheet_link_tag "message_board/application" %>
-<%= javascript_include_tag "message_board/application", defer: true %>
+<%= javascript_importmap_tags %>
 ```
+
+```js
+// app/javascript/application.js
+import "@hotwired/turbo-rails"
+import "controllers"
+import { application } from "controllers/application"
+import { registerMessageBoardControllers } from "message_board/controllers"
+
+registerMessageBoardControllers(application)
+```
+
+Alternatively, a host layout that does not need its own JavaScript entrypoint can load the engine entry point directly; it imports Turbo and starts a Stimulus application with the engine controllers:
+
+```erb
+<%= action_cable_meta_tag %>
+<%= stylesheet_link_tag "message_board/application" %>
+<%= javascript_importmap_tags "message_board/application" %>
+```
+
+Hosts using another bundler can import the same modules from `message_board/controllers` and load Turbo separately.
 
 ### Real-time updates
 
@@ -114,7 +135,7 @@ Host setup for real-time updates:
 
 1. Ensure Action Cable is available at `/cable` and the layout includes `<%= action_cable_meta_tag %>`.
 2. Authenticate Action Cable connections from the host session and expose the same host user object, either with `identified_by :current_user` in `ApplicationCable::Connection` (see the sample app) or by configuring `cable_current_user`.
-3. Load Turbo JS in the host layout.
+3. Load Turbo, Stimulus, and the engine controllers in the host layout (for example with `javascript_importmap_tags` and `registerMessageBoardControllers` as shown above).
 4. Configure the Action Cable adapter for your environment in `config/cable.yml` (the sample app uses `async` in development; production hosts should use a shared adapter such as Solid Cable or Redis).
 5. Make sure `workspace_key` can resolve the workspace from an Action Cable connection as well as from a controller; the default lambda accepts either context.
 
@@ -227,7 +248,8 @@ The engine tests run from the root and use `sample_app`'s test database and copi
 - `app/channels/message_board/` — authorized Action Cable subscription channel for timeline updates
 - `app/views/message_board/` and `app/views/layouts/message_board/` — standalone UI
 - `app/assets/stylesheets/message_board/` — namespaced engine styles
-- `app/assets/javascripts/message_board/` — progressive-enhancement composer script (mention autocomplete, keyboard send, real-time mention highlighting)
+- `app/assets/javascripts/message_board/` — Stimulus controllers and entrypoint for mention autocomplete, keyboard send, and real-time mention highlighting
+- `config/importmap.rb` — engine importmap pins for Turbo, Stimulus, the entrypoint, and controllers
 - `config/routes.rb` — engine routes
 - `db/migrate/` — canonical engine migration
 - `sample_app/` — runnable sample host application and its own test

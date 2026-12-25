@@ -7,7 +7,9 @@ MessageBoard.configure do |config|
 
   # The engine ships a standalone layout. To render chat inside your host layout
   # instead, set this to "application" and include
-  # `stylesheet_link_tag "message_board/application"` in that layout.
+  # `stylesheet_link_tag "message_board/application"` plus `javascript_importmap_tags`
+  # (registering the engine Stimulus controllers from "message_board/controllers")
+  # in that layout.
   config.layout = "message_board/application"
 
   # The engine never creates or modifies host user records. It reads users

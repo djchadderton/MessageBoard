@@ -167,12 +167,12 @@ body.mb-standalone {
   text-transform: uppercase;
 }
 
-.mb-sidebar__heading-link {
-  color: inherit;
+.mb-sidebar .mb-sidebar__heading-link {
+  color: var(--mb-sidebar-muted);
   text-decoration: none;
 }
 
-.mb-sidebar__heading-link:hover {
+.mb-sidebar .mb-sidebar__heading-link:hover {
   color: var(--mb-sidebar-ink);
   text-decoration: underline;
 }

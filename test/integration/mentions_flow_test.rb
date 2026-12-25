@@ -51,7 +51,7 @@ class MessageBoardMentionsFlowTest < ActionDispatch::IntegrationTest
     assert_nil tagged_channel.membership_for(@bob.id).last_read_message_id
 
     post chat_paths.read_channel_membership_path(tagged_channel),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
     assert_response :success
     assert_select "turbo-stream[action='replace'][target='mb-sidebar']"
     assert_includes response.body, "mb-sidebar"

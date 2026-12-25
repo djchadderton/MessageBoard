@@ -96,7 +96,7 @@ class MessageBoardChannelMembershipTest < ActiveSupport::TestCase
     assert_equal 2, membership.unread_count
     assert_equal 1, membership.unread_mention_count
     assert_equal 1, membership.unread_tagged_count
-    assert_equal({ unread: 2, tagged: 1 }, membership.unread_counts)
+    assert_equal({unread: 2, tagged: 1}, membership.unread_counts)
 
     membership.mark_read!(plain.id)
     assert_equal 1, membership.unread_count

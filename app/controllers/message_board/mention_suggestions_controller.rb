@@ -19,7 +19,7 @@ module MessageBoard
         }
       end
       suggestions.concat(user_suggestions(query))
-      render json: { suggestions: suggestions.first(MAX_RESULTS) }
+      render json: {suggestions: suggestions.first(MAX_RESULTS)}
     end
 
     private

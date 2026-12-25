@@ -18,7 +18,7 @@ module MessageBoardTestHelpers
   end
 
   def create_host_user(username:, name:, admin: false, id: nil)
-    attributes = { username: username, name: name, password: "password", admin: admin }
+    attributes = {username: username, name: name, password: "password", admin: admin}
     attributes[:id] = id if id
     User.create!(attributes)
   end
@@ -32,7 +32,7 @@ module MessageBoardTestHelpers
   end
 
   def sign_in_as(user, password: "password")
-    post host_paths.login_path, params: { username: user.username, password: password }
+    post host_paths.login_path, params: {username: user.username, password: password}
   end
 
   def create_channel(workspace:, name:, creator:, kind: "public", topic: nil)

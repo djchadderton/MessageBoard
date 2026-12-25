@@ -46,7 +46,7 @@ class MessageBoardMentionResolutionTest < ActiveSupport::TestCase
     )
 
     assert_equal [@bob.id.to_s, dotted.id.to_s, underscored.id.to_s, @carol.id.to_s].sort,
-                 message.mentions.pluck(:user_id).sort
+      message.mentions.pluck(:user_id).sort
   end
 
   test "@channel tags every current channel member except the author" do

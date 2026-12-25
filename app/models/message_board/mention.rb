@@ -8,7 +8,7 @@ module MessageBoard
 
     before_validation :normalize_user_id
 
-    validates :user_id, presence: true, uniqueness: { scope: :message_id }
+    validates :user_id, presence: true, uniqueness: {scope: :message_id}
 
     private
 

@@ -53,7 +53,7 @@ class MessageBoardHostTest < ActiveSupport::TestCase
 
   test "current_user raises NotAuthenticated when the resolver returns nil" do
     config = MessageBoard::Configuration.new
-    config.current_user = ->(_controller) { nil }
+    config.current_user = ->(_controller) {}
 
     with_message_board_config(config) do
       assert_raises(MessageBoard::NotAuthenticated) do

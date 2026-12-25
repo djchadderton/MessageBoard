@@ -63,7 +63,7 @@ class MessageBoardInstallGeneratorTest < Rails::Generators::TestCase
     assert_equal versions.uniq, versions
     assert_equal versions.first + 1, versions.last
     assert_equal "# temporary fixture migration\n",
-                 File.read(installed.find { |file| file.end_with?("_message_board_test_fixture.rb") })
+      File.read(installed.find { |file| file.end_with?("_message_board_test_fixture.rb") })
   ensure
     FileUtils.rm_f(extra_engine_migration)
   end

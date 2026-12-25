@@ -21,8 +21,8 @@ class MessageBoardUnreadCountsTest < ActiveSupport::TestCase
     @channel_two.messages.create!(user_id: @bob.id.to_s, body: "My own message")
     @other_channel.messages.create!(user_id: @alice.id.to_s, body: "@unread-api-bob not a member")
 
-    assert_equal({ unread: 3, tagged: 2 }, MessageBoard.unread_counts_for(@bob))
-    assert_equal({ unread: 3, tagged: 2 }, MessageBoard.unread_counts_for(@bob.id))
+    assert_equal({unread: 3, tagged: 2}, MessageBoard.unread_counts_for(@bob))
+    assert_equal({unread: 3, tagged: 2}, MessageBoard.unread_counts_for(@bob.id))
   end
 
   test "reading a channel removes its pending counts" do
@@ -31,7 +31,7 @@ class MessageBoardUnreadCountsTest < ActiveSupport::TestCase
 
     @channel_one.membership_for(@bob.id).mark_read!
 
-    assert_equal({ unread: 1, tagged: 0 }, MessageBoard.unread_counts_for(@bob))
+    assert_equal({unread: 1, tagged: 0}, MessageBoard.unread_counts_for(@bob))
   end
 
   test "counts are scoped to the requested workspace" do
@@ -40,11 +40,11 @@ class MessageBoardUnreadCountsTest < ActiveSupport::TestCase
     add_member(other_channel, @bob)
     other_channel.messages.create!(user_id: @alice.id.to_s, body: "@unread-api-bob elsewhere")
 
-    assert_equal({ unread: 1, tagged: 1 },
-                 MessageBoard.unread_counts_for(@bob, workspace_key: "unread-api-workspace"))
-    assert_equal({ unread: 0, tagged: 0 },
-                 MessageBoard.unread_counts_for(@bob, workspace_key: "missing-workspace"))
-    assert_equal({ unread: 0, tagged: 0 }, MessageBoard.unread_counts_for(@bob))
+    assert_equal({unread: 1, tagged: 1},
+      MessageBoard.unread_counts_for(@bob, workspace_key: "unread-api-workspace"))
+    assert_equal({unread: 0, tagged: 0},
+      MessageBoard.unread_counts_for(@bob, workspace_key: "missing-workspace"))
+    assert_equal({unread: 0, tagged: 0}, MessageBoard.unread_counts_for(@bob))
   end
 
   test "a context object can be passed to the configured workspace resolver" do
@@ -52,8 +52,8 @@ class MessageBoardUnreadCountsTest < ActiveSupport::TestCase
     previous_resolver = MessageBoard.config.workspace_key
     MessageBoard.config.workspace_key = ->(context) { context.fetch(:workspace_key) }
 
-    assert_equal({ unread: 1, tagged: 1 },
-                 MessageBoard.unread_counts_for(@bob, context: { workspace_key: @workspace.host_key }))
+    assert_equal({unread: 1, tagged: 1},
+      MessageBoard.unread_counts_for(@bob, context: {workspace_key: @workspace.host_key}))
   ensure
     MessageBoard.config.workspace_key = previous_resolver
   end

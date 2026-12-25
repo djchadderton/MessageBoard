@@ -9,7 +9,7 @@ class MessageBoardWorkspaceTest < ActiveSupport::TestCase
     assert_predicate workspace, :persisted?
     assert_equal "acme", workspace.host_key
     assert_equal "Acme Chat", workspace.name
-    assert_equal workspace, MessageBoard::Workspace.for_host_key!(:"acme", name: "Ignored after creation")
+    assert_equal workspace, MessageBoard::Workspace.for_host_key!(:acme, name: "Ignored after creation")
   end
 
   test "a new workspace creates a public general channel by default" do

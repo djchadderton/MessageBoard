@@ -37,7 +37,7 @@ class MessageBoardDefaultChannelFlowTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", chat_paths.channel_membership_path(general), text: "Leave channel"
 
     assert_difference -> { general.messages.count } => 1 do
-      post chat_paths.channel_messages_path(general), params: { message: { body: "Welcome to general" } }
+      post chat_paths.channel_messages_path(general), params: {message: {body: "Welcome to general"}}
     end
     assert_response :see_other
 
@@ -85,7 +85,7 @@ class MessageBoardDefaultChannelFlowTest < ActionDispatch::IntegrationTest
     general = @workspace.default_channel
     general.messages.create!(user_id: @alice.id.to_s, body: "General announcement")
 
-    assert_equal({ unread: 1, tagged: 0 }, MessageBoard.unread_counts_for(@bob))
+    assert_equal({unread: 1, tagged: 0}, MessageBoard.unread_counts_for(@bob))
     assert general.member?(@bob.id)
     assert_equal 1, general.membership_for(@bob.id).unread_count
   end

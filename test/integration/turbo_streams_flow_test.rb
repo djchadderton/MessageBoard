@@ -38,7 +38,7 @@ class MessageBoardTurboStreamsFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { channel.messages.count } => 1 do
       streams = capture_turbo_stream_broadcasts([channel, :timeline]) do
         post chat_paths.channel_messages_path(channel),
-             params: { message: { body: "Hello @stream-bob <script>alert('x')</script> @channel" } }
+          params: {message: {body: "Hello @stream-bob <script>alert('x')</script> @channel"}}
       end
     end
 
@@ -71,13 +71,13 @@ class MessageBoardTurboStreamsFlowTest < ActionDispatch::IntegrationTest
 
     sign_in_as @alice
     assert_no_turbo_stream_broadcasts([channel, :timeline]) do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "   " } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "   "}}
     end
     assert_response :see_other
 
     sign_in_as @bob
     assert_no_turbo_stream_broadcasts([private_channel, :timeline]) do
-      post chat_paths.channel_messages_path(private_channel), params: { message: { body: "Sneak in" } }
+      post chat_paths.channel_messages_path(private_channel), params: {message: {body: "Sneak in"}}
     end
     assert_response :not_found
   end
@@ -87,7 +87,7 @@ class MessageBoardTurboStreamsFlowTest < ActionDispatch::IntegrationTest
     sign_in_as @bob
 
     streams = capture_turbo_stream_broadcasts([channel, :timeline]) do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "Public hello" } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "Public hello"}}
     end
 
     assert_response :see_other

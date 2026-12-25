@@ -15,11 +15,11 @@ module MessageBoard
 
     before_validation :normalize_name
 
-    validates :kind, inclusion: { in: KINDS }
+    validates :kind, inclusion: {in: KINDS}
     validates :created_by_id, presence: true
     validates :name, presence: true, unless: :direct_channel?
-    validates :name, format: { with: NAME_FORMAT }, length: { maximum: MAX_NAME_LENGTH },
-                     uniqueness: { scope: :workspace_id, case_sensitive: false }, allow_nil: true
+    validates :name, format: {with: NAME_FORMAT}, length: {maximum: MAX_NAME_LENGTH},
+      uniqueness: {scope: :workspace_id, case_sensitive: false}, allow_nil: true
     validates :dm_key, presence: true, if: :direct_channel?
 
     scope :listed, -> { where(kind: CREATABLE_KINDS) }
@@ -63,7 +63,6 @@ module MessageBoard
         membership.destroy!
       end
     end
-
 
     private
 

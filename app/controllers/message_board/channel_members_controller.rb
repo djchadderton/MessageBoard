@@ -29,8 +29,8 @@ module MessageBoard
     def create
       unless MessageBoard::Host.directory_configured?
         redirect_to channel_members_path(@channel),
-                    alert: directory_not_configured_alert,
-                    status: :see_other
+          alert: directory_not_configured_alert,
+          status: :see_other
         return
       end
 
@@ -39,15 +39,15 @@ module MessageBoard
 
       if user.nil?
         redirect_to channel_members_path(@channel),
-                    alert: "Could not find that user in the host application.",
-                    status: :see_other
+          alert: "Could not find that user in the host application.",
+          status: :see_other
         return
       end
 
       if @channel.member?(user_id)
         redirect_to channel_members_path(@channel),
-                    notice: "#{MessageBoard::Host.display_name(user)} is already a member of ##{@channel.name}.",
-                    status: :see_other
+          notice: "#{MessageBoard::Host.display_name(user)} is already a member of ##{@channel.name}.",
+          status: :see_other
         return
       end
 
@@ -56,12 +56,12 @@ module MessageBoard
         last_read_message_id: @channel.messages.maximum(:id)
       )
       redirect_to channel_members_path(@channel),
-                  notice: "#{MessageBoard::Host.display_name(user)} was added to ##{@channel.name}.",
-                  status: :see_other
+        notice: "#{MessageBoard::Host.display_name(user)} was added to ##{@channel.name}.",
+        status: :see_other
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
       redirect_to channel_members_path(@channel),
-                  notice: "That user is already a member of ##{@channel.name}.",
-                  status: :see_other
+        notice: "That user is already a member of ##{@channel.name}.",
+        status: :see_other
     end
 
     def destroy
@@ -73,8 +73,8 @@ module MessageBoard
         redirect_to channels_path, notice: "You left ##{@channel.name}.", status: :see_other
       else
         redirect_to channel_members_path(@channel),
-                    notice: "#{member_name} was removed from ##{@channel.name}.",
-                    status: :see_other
+          notice: "#{member_name} was removed from ##{@channel.name}.",
+          status: :see_other
       end
     end
 
@@ -95,8 +95,8 @@ module MessageBoard
       return if @global_admin
 
       redirect_to channel_members_path(@channel),
-                  alert: "Only admins can manage channel members.",
-                  status: :see_other
+        alert: "Only admins can manage channel members.",
+        status: :see_other
     end
 
     def set_target_membership

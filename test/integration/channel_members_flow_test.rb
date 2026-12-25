@@ -43,7 +43,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-member-row", count: 1
     assert_select ".mb-member-row__actions button", "Remove"
 
-    get chat_paths.channel_members_path(channel), params: { q: "members-flow-dave" }
+    get chat_paths.channel_members_path(channel), params: {q: "members-flow-dave"}
     assert_response :success
     assert_select ".mb-member-results__heading", /members-flow-dave/
     assert_select ".mb-member-list--results .mb-member-row", count: 1
@@ -52,7 +52,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select "button", "Add"
 
     assert_difference -> { channel.memberships.count } => 1 do
-      post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @dave.id}
     end
 
     assert_response :see_other
@@ -92,7 +92,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-member-row__actions", count: 0
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @dave.id}
     end
     assert_response :see_other
     assert_redirected_to chat_paths.channel_members_path(channel)
@@ -108,7 +108,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: @bob.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @bob.id}
     end
     assert_response :see_other
     assert_redirected_to chat_paths.channel_members_path(channel)
@@ -116,14 +116,14 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-flash--notice", /Members Flow Bob is already a member of #add-guards/
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: 999_999 }
+      post chat_paths.channel_members_path(channel), params: {user_id: 999_999}
     end
     assert_response :see_other
     follow_redirect!
     assert_select ".mb-flash--alert", /Could not find that user/
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: " " }
+      post chat_paths.channel_members_path(channel), params: {user_id: " "}
     end
     assert_response :see_other
     follow_redirect!
@@ -142,7 +142,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-notice", /MessageBoard.config.user_directory/
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: @bob.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @bob.id}
     end
     assert_response :see_other
     assert_redirected_to chat_paths.channel_members_path(channel)
@@ -160,7 +160,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
 
     get chat_paths.channel_path(channel)
     assert_response :not_found
-    post chat_paths.channel_messages_path(channel), params: { message: { body: "Admin override" } }
+    post chat_paths.channel_messages_path(channel), params: {message: {body: "Admin override"}}
     assert_response :not_found
     assert_not_includes MessageBoard::Message.pluck(:body), "Admin override"
 
@@ -172,7 +172,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select "form.mb-member-search"
 
     assert_difference -> { channel.memberships.count } => 1 do
-      post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @dave.id}
     end
     assert_response :see_other
     assert channel.member?(@dave.id)
@@ -235,7 +235,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-member-row__actions", count: 0
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @dave.id}
     end
     assert_response :see_other
     assert_redirected_to chat_paths.channel_members_path(channel)
@@ -260,7 +260,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(private_channel), params: { user_id: @dave.id }
+      post chat_paths.channel_members_path(private_channel), params: {user_id: @dave.id}
     end
     assert_response :not_found
 
@@ -282,7 +282,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
       assert_response :not_found
 
       assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-        post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+        post chat_paths.channel_members_path(channel), params: {user_id: @dave.id}
       end
       assert_response :not_found
 
@@ -326,7 +326,7 @@ class MessageBoardChannelMembersFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to host_paths.login_path
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
-      post chat_paths.channel_members_path(channel), params: { user_id: @dave.id }
+      post chat_paths.channel_members_path(channel), params: {user_id: @dave.id}
       assert_redirected_to host_paths.login_path
     end
 

@@ -12,10 +12,10 @@ module MessageBoard
     rescue_from MessageBoard::NotAuthenticated, with: :message_board_unauthenticated
 
     helper_method :chat_current_user, :chat_current_user_id, :chat_workspace,
-                  :chat_user, :chat_user_name, :chat_initials,
-                  :chat_sidebar_channels, :chat_sidebar_unread_count,
-                  :chat_sidebar_mention_count, :chat_sidebar_total_unread,
-                  :chat_sidebar_total_mentions
+      :chat_user, :chat_user_name, :chat_initials,
+      :chat_sidebar_channels, :chat_sidebar_unread_count,
+      :chat_sidebar_mention_count, :chat_sidebar_total_unread,
+      :chat_sidebar_total_mentions
 
     private
 
@@ -71,7 +71,7 @@ module MessageBoard
     def load_chat_sidebar
       channels = chat_workspace.channels.listed
         .joins(:memberships)
-        .where(message_board_channel_memberships: { user_id: chat_current_user_id, hidden_at: nil })
+        .where(message_board_channel_memberships: {user_id: chat_current_user_id, hidden_at: nil})
         .order(:name)
         .distinct
         .to_a

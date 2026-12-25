@@ -36,7 +36,7 @@ module MessageBoard
 
       nil
     rescue MessageBoard::NotAuthenticated, MessageBoard::ConfigurationError,
-           ActiveRecord::RecordNotFound
+      ActiveRecord::RecordNotFound
       nil
     end
 

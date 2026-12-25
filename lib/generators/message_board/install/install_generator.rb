@@ -14,12 +14,12 @@ module MessageBoard
       end
 
       argument :mount_path, type: :string, default: "chat",
-                            desc: "URL path where the engine will be mounted (default: chat)"
+        desc: "URL path where the engine will be mounted (default: chat)"
 
       class_option :user_class, type: :string, default: "User",
-                                desc: "Name of the host application's user model"
+        desc: "Name of the host application's user model"
       class_option :current_user_method, type: :string, default: "current_user",
-                                         desc: "Controller method that returns the signed-in host user"
+        desc: "Controller method that returns the signed-in host user"
 
       def validate_options!
         normalized_mount_path

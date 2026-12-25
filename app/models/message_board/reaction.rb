@@ -9,8 +9,8 @@ module MessageBoard
     before_validation :normalize_attributes
 
     validates :user_id, presence: true
-    validates :name, presence: true, length: { maximum: 64 }
-    validates :name, uniqueness: { scope: [:message_id, :user_id] }
+    validates :name, presence: true, length: {maximum: 64}
+    validates :name, uniqueness: {scope: [:message_id, :user_id]}
 
     private
 

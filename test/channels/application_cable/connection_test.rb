@@ -9,7 +9,7 @@ class ApplicationCableConnectionTest < ActionCable::Connection::TestCase
   test "connects with the signed-in host session" do
     user = create_host_user(username: "cable-connection-user", name: "Cable Connection User")
 
-    connect session: { user_id: user.id }
+    connect session: {user_id: user.id}
 
     assert_equal user, connection.current_user
   end

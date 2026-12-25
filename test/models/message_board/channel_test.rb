@@ -70,12 +70,12 @@ class MessageBoardChannelTest < ActiveSupport::TestCase
     @workspace.channels.create!(kind: "direct", dm_key: "dm-1", created_by_id: @creator.id.to_s)
 
     assert_equal %w[archived-room general private-room public-room],
-                 MessageBoard::Channel.listed.order(:name).pluck(:name)
+      MessageBoard::Channel.listed.order(:name).pluck(:name)
     assert_equal %w[general private-room public-room],
-                 MessageBoard::Channel.listed.active.order(:name).pluck(:name)
+      MessageBoard::Channel.listed.active.order(:name).pluck(:name)
     assert_not_includes MessageBoard::Channel.listed.active, archived
     assert_equal [@workspace.default_channel, public_channel],
-                 MessageBoard::Channel.discoverable.order(:name).to_a
+      MessageBoard::Channel.discoverable.order(:name).to_a
   end
 
   test "membership helpers reflect membership and archived state" do

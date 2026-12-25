@@ -36,12 +36,12 @@ module MessageBoard
       else
         Workspace.find_by(host_key: workspace_key.to_s)
       end
-      return { unread: 0, tagged: 0 } if workspace.nil?
+      return {unread: 0, tagged: 0} if workspace.nil?
 
       workspace.subscribe_default_member!(user_id)
       memberships = ChannelMembership.visible
         .joins(:channel)
-        .where(user_id: user_id, message_board_channels: { workspace_id: workspace.id })
+        .where(user_id: user_id, message_board_channels: {workspace_id: workspace.id})
         .to_a
       {
         unread: memberships.sum(&:unread_count),

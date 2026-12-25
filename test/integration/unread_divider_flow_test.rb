@@ -24,16 +24,16 @@ class MessageBoardUnreadDividerFlowTest < ActionDispatch::IntegrationTest
                   "[data-message-board--timeline-read-url-value=?]" \
                   "[data-message-board--timeline-has-unread-value='true']" \
                   "[data-action='scroll->message-board--timeline#handleScroll']",
-                  chat_paths.read_channel_membership_path(channel)
+      chat_paths.read_channel_membership_path(channel)
     assert_select "#mb-unread-divider.mb-unread-divider[role='separator'][aria-label='Unread messages']",
-                  text: /Unread messages/
+      text: /Unread messages/
     assert_select "article#message-#{own_message.id} + #mb-unread-divider"
     assert_select "#mb-unread-divider + article#message-#{unread_message.id}"
     assert_select ".mb-sidebar .mb-channel-link.is-active.has-unread .mb-badge", "1"
     assert_equal read_message.id, membership.reload.last_read_message_id
 
     post chat_paths.read_channel_membership_path(channel),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
 
     assert_response :success
     assert_select "turbo-stream[action='replace'][target='mb-sidebar']"
@@ -60,7 +60,7 @@ class MessageBoardUnreadDividerFlowTest < ActionDispatch::IntegrationTest
 
     sign_in_as @bob
     post chat_paths.read_channel_membership_path(channel_one),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
 
     assert_response :success
     sidebar = sidebar_fragment(response.body)
@@ -85,22 +85,22 @@ class MessageBoardUnreadDividerFlowTest < ActionDispatch::IntegrationTest
 
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
       post chat_paths.read_channel_membership_path(public_channel),
-           headers: { "Accept" => "text/vnd.turbo-stream.html" }
+        headers: {"Accept" => "text/vnd.turbo-stream.html"}
     end
     assert_response :no_content
     assert_not public_channel.member?(@bob.id)
 
     post chat_paths.read_channel_membership_path(private_channel),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
     assert_response :not_found
 
     post chat_paths.read_channel_membership_path(archived_channel),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
     assert_response :not_found
 
     with_workspace_key("divider-other-workspace") do
       post chat_paths.read_channel_membership_path(public_channel),
-           headers: { "Accept" => "text/vnd.turbo-stream.html" }
+        headers: {"Accept" => "text/vnd.turbo-stream.html"}
       assert_response :not_found
     end
   end
@@ -110,7 +110,7 @@ class MessageBoardUnreadDividerFlowTest < ActionDispatch::IntegrationTest
     add_member(channel, @bob)
 
     post chat_paths.read_channel_membership_path(channel),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
 
     assert_redirected_to host_paths.login_path
     assert_nil channel.membership_for(@bob.id).last_read_message_id

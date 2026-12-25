@@ -82,7 +82,7 @@ class MessageBoardTimelineChannelTest < ActionCable::Channel::TestCase
 
     other_channel = create_channel(workspace: @workspace, name: "timeline-channel-other", creator: @alice)
     subscribe channel_id: @public_channel.id,
-              signed_stream_name: timeline_signed_stream_name(other_channel)
+      signed_stream_name: timeline_signed_stream_name(other_channel)
     assert_predicate subscription, :rejected?
 
     with_workspace_key("timeline-channel-other-workspace") do

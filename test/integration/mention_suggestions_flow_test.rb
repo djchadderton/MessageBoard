@@ -16,7 +16,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     add_member(channel, @bob)
     sign_in_as @alice
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "suggest-bob" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: "suggest-bob"}
     assert_response :success
     assert_equal "application/json", response.media_type
     suggestions = response.parsed_body.fetch("suggestions")
@@ -31,7 +31,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     ], suggestions
     assert_no_match "password", response.body
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "@suggest-dave" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: "@suggest-dave"}
     assert_response :success
     assert_equal "suggest-dave", response.parsed_body.fetch("suggestions").first.fetch("handle")
   end
@@ -41,7 +41,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     add_member(channel, @bob)
     sign_in_as @alice
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: ""}
     assert_response :success
     suggestions = response.parsed_body.fetch("suggestions")
 
@@ -51,7 +51,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     assert_includes handles, "suggest-bob"
     assert_not_includes handles, "suggest-alice"
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "chan" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: "chan"}
     assert_response :success
     assert_equal ["channel"], response.parsed_body.fetch("suggestions").map { |item| item.fetch("handle") }
   end
@@ -63,7 +63,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     previous_directory = MessageBoard.config.user_directory
     MessageBoard.config.user_directory = nil
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "bob" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: "bob"}
     assert_response :success
     assert_equal ["suggest-bob"], response.parsed_body.fetch("suggestions").map { |item| item.fetch("handle") }
   ensure
@@ -74,7 +74,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     channel = create_channel(workspace: @workspace, name: "suggest-empty", creator: @alice)
     sign_in_as @alice
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "nobody-here" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: "nobody-here"}
     assert_response :success
     assert_empty response.parsed_body.fetch("suggestions")
   end
@@ -85,17 +85,17 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     archived_channel.update!(archived_at: Time.current)
 
     sign_in_as @bob
-    get chat_paths.channel_mention_suggestions_path(private_channel), params: { q: "suggest" }
+    get chat_paths.channel_mention_suggestions_path(private_channel), params: {q: "suggest"}
     assert_response :not_found
 
     sign_in_as @alice
-    get chat_paths.channel_mention_suggestions_path(private_channel), params: { q: "suggest" }
+    get chat_paths.channel_mention_suggestions_path(private_channel), params: {q: "suggest"}
     assert_response :success
-    get chat_paths.channel_mention_suggestions_path(archived_channel), params: { q: "suggest" }
+    get chat_paths.channel_mention_suggestions_path(archived_channel), params: {q: "suggest"}
     assert_response :not_found
 
     with_workspace_key("another-suggest-workspace") do
-      get chat_paths.channel_mention_suggestions_path(private_channel), params: { q: "suggest" }
+      get chat_paths.channel_mention_suggestions_path(private_channel), params: {q: "suggest"}
       assert_response :not_found
     end
   end
@@ -103,7 +103,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
   test "signed out users are redirected to the host login page" do
     channel = create_channel(workspace: @workspace, name: "suggest-login", creator: @alice)
 
-    get chat_paths.channel_mention_suggestions_path(channel), params: { q: "suggest" }
+    get chat_paths.channel_mention_suggestions_path(channel), params: {q: "suggest"}
     assert_redirected_to host_paths.login_path
   end
 
@@ -115,7 +115,7 @@ class MessageBoardMentionSuggestionsFlowTest < ActionDispatch::IntegrationTest
     get chat_paths.channel_path(channel)
     assert_response :success
     assert_select "form.mb-composer[data-controller='message-board--composer'][data-mb-mention-url=?]",
-                  chat_paths.channel_mention_suggestions_path(channel)
+      chat_paths.channel_mention_suggestions_path(channel)
     assert_select "form.mb-composer[data-action*='message-board--composer#handleInput']" \
                   "[data-action*='message-board--composer#handleKeydown']" \
                   "[data-action*='message-board--composer#handleWindowClick']"

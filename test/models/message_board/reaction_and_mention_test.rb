@@ -40,7 +40,7 @@ class MessageBoardReactionAndMentionTest < ActiveSupport::TestCase
     @message.mentions.create!(user_id: @bob.id.to_s)
 
     assert_difference -> { MessageBoard::Reaction.count } => -1,
-                      -> { MessageBoard::Mention.count } => -1 do
+      -> { MessageBoard::Mention.count } => -1 do
       @message.destroy!
     end
   end

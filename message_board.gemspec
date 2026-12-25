@@ -19,7 +19,7 @@ Gem::Specification.new do |spec|
   spec.metadata["rubygems_mfa_required"] = "true"
 
   spec.files = Dir.chdir(__dir__) do
-    Dir["{app,config,db,lib}/**/*", "README.md", "LICENSE.txt"].reject do |file|
+    Dir["{app,config,db,lib}/**/*", "README.md", "CHANGELOG.md", "LICENSE.txt"].reject do |file|
       File.directory?(file) || file.end_with?(".keep")
     end
   end

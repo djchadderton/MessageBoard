@@ -26,17 +26,17 @@
 
     <% if chat_sidebar_channels.any? %>
       <ul class="mb-channel-list">
-        <% chat_sidebar_channels.each do |channel| %>
-          <% active = @channel.present? && @channel.id == channel.id %>
-          <% unread = chat_sidebar_unread_count(channel) %>
-          <% tagged = chat_sidebar_mention_count(channel) %>
+        <% chat_sidebar_channels.each do |sidebar_channel| %>
+          <% active = channel.present? && channel.id == sidebar_channel.id %>
+          <% unread = chat_sidebar_unread_count(sidebar_channel) %>
+          <% tagged = chat_sidebar_mention_count(sidebar_channel) %>
           <li>
-            <%= link_to channel_path(channel),
+            <%= link_to channel_path(sidebar_channel),
                   class: "mb-channel-link#{' is-active' if active}#{' has-unread' if unread.positive?}#{' has-unread-mention' if tagged.positive?}",
                   aria: { current: (active ? "page" : nil) } do %>
-              <span class="mb-channel-link__icon" aria-hidden="true"><%= channel.private_channel? ? "🔒" : "#" %></span>
-              <span class="mb-channel-link__name"><%= channel.name %></span>
-              <% if channel.archived? %>
+              <span class="mb-channel-link__icon" aria-hidden="true"><%= sidebar_channel.private_channel? ? "🔒" : "#" %></span>
+              <span class="mb-channel-link__name"><%= sidebar_channel.name %></span>
+              <% if sidebar_channel.archived? %>
                 <span class="mb-tag">archived</span>
               <% end %>
               <% if unread.positive? || tagged.positive? %>

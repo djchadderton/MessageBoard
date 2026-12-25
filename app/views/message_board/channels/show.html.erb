@@ -1,7 +1,7 @@
 <% content_for :title, "##{@channel.name}" %>
 
 <div class="mb-shell">
-  <%= render "message_board/channels/sidebar" %>
+  <%= render "message_board/channels/sidebar", channel: @channel %>
 
   <main class="mb-main" data-mb-current-user-id="<%= chat_current_user_id %>">
     <%= turbo_stream_from @channel, MessageBoard::TimelineBroadcaster::STREAM_KEY,

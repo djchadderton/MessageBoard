@@ -1,7 +1,7 @@
 <% content_for :title, "Members · ##{@channel.name}" %>
 
 <div class="mb-shell">
-  <%= render "message_board/channels/sidebar" %>
+  <%= render "message_board/channels/sidebar", channel: @channel %>
 
   <main class="mb-main">
     <div class="mb-page">

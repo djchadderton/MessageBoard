@@ -46,7 +46,8 @@ module MessageBoard
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace(
             "mb-sidebar",
-            partial: "message_board/channels/sidebar"
+            partial: "message_board/channels/sidebar",
+            locals: { channel: channel }
           )
         end
         format.html { redirect_to channel_path(channel), status: :see_other }

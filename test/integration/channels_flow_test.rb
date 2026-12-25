@@ -53,10 +53,12 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
   test "a user can create a public channel and becomes its first member" do
     sign_in_as @alice
 
-    assert_difference -> { MessageBoard::Channel.count } => 1,
-                      -> { MessageBoard::ChannelMembership.count } => 1 do
+    assert_difference(
+      -> { MessageBoard::Channel.count } => 1,
+      -> { MessageBoard::ChannelMembership.count } => 1
+    ) do
       post chat_paths.channels_path, params: {
-        channel: { name: "Product Design", topic: "Ship the next release", kind: "public" }
+        channel: {name: "Product Design", topic: "Ship the next release", kind: "public"}
       }
     end
 
@@ -82,11 +84,11 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     create_channel(workspace: @workspace, name: "general", creator: @alice)
     channel_count = MessageBoard::Channel.count
 
-    post chat_paths.channels_path, params: { channel: { name: "!!!", kind: "public" } }
+    post chat_paths.channels_path, params: {channel: {name: "!!!", kind: "public"}}
     assert_response :unprocessable_entity
     assert_select ".mb-errors", /We could not create this channel/
 
-    post chat_paths.channels_path, params: { channel: { name: "GENERAL", kind: "public" } }
+    post chat_paths.channels_path, params: {channel: {name: "GENERAL", kind: "public"}}
     assert_response :unprocessable_entity
     assert_select ".mb-errors", /Name has already been taken/
 
@@ -110,7 +112,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_not private_channel.member?(@bob.id)
 
-    post chat_paths.channel_messages_path(private_channel), params: { message: { body: "Sneaking in" } }
+    post chat_paths.channel_messages_path(private_channel), params: {message: {body: "Sneaking in"}}
     assert_response :not_found
     assert_not_includes MessageBoard::Message.pluck(:body), "Sneaking in"
     assert_equal "Private roadmap", message.reload.body
@@ -141,7 +143,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     message_count = channel.messages.count
     assert_no_difference -> { MessageBoard::ChannelMembership.count } do
       assert_difference -> { channel.messages.count } => 1 do
-        post chat_paths.channel_messages_path(channel), params: { message: { body: "Hello from a non-member" } }
+        post chat_paths.channel_messages_path(channel), params: {message: {body: "Hello from a non-member"}}
       end
     end
     assert_equal message_count + 1, channel.messages.count
@@ -195,7 +197,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-section__empty", /no other public channels/i
 
     assert_difference -> { channel.messages.count } => 1 do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "Hello from Bob" } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "Hello from Bob"}}
     end
 
     new_message = channel.messages.order(:id).last
@@ -228,7 +230,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".mb-role-pill", count: 0
 
     assert_difference -> { channel.messages.count } => 1 do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "Looks good to me" } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "Looks good to me"}}
     end
     assert_response :redirect
   end
@@ -240,7 +242,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     get chat_paths.channel_path(private_channel)
     assert_response :not_found
 
-    post chat_paths.channel_messages_path(private_channel), params: { message: { body: "Admin override" } }
+    post chat_paths.channel_messages_path(private_channel), params: {message: {body: "Admin override"}}
     assert_response :not_found
 
     get host_paths.message_board_path
@@ -289,7 +291,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_select "form.mb-composer", count: 0
 
     assert_no_difference -> { channel.messages.count } do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "Too late" } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "Too late"}}
     end
     assert_redirected_to chat_paths.channel_path(channel)
     follow_redirect!
@@ -302,7 +304,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     get chat_paths.channel_path(channel)
     assert_response :not_found
     assert_no_difference -> { channel.messages.count } do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "Non-member archive post" } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "Non-member archive post"}}
     end
     assert_response :not_found
   end
@@ -332,7 +334,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_equal read_message.id, channel.membership_for(@bob.id).reload.last_read_message_id
 
     post chat_paths.read_channel_membership_path(channel),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      headers: {"Accept" => "text/vnd.turbo-stream.html"}
     assert_response :success
     assert_select "turbo-stream[action='replace'][target='mb-sidebar']"
     assert_equal unread_message.id, channel.membership_for(@bob.id).reload.last_read_message_id
@@ -373,7 +375,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     sign_in_as @alice
 
     assert_no_difference -> { MessageBoard::Message.count } do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "   \n  " } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "   \n  "}}
     end
 
     assert_redirected_to chat_paths.channel_path(channel)
@@ -416,7 +418,7 @@ class MessageBoardChannelsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to host_paths.login_path
 
     assert_no_difference -> { MessageBoard::Message.count } do
-      post chat_paths.channel_messages_path(channel), params: { message: { body: "No session" } }
+      post chat_paths.channel_messages_path(channel), params: {message: {body: "No session"}}
       assert_redirected_to host_paths.login_path
     end
   end

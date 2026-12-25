@@ -1,1 +1,4 @@
+version: "0.11.3"
 framework: actionview # Options: ruby (default), actionview, hanami, sinatra
+formatter:
+  enabled: true

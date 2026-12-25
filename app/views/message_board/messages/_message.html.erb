@@ -1,6 +1,7 @@
-<% author_name = local_assigns[:author_name] || chat_user_name(message.user_id) %>
-<% mentioned_user_ids = local_assigns.key?(:mentioned_user_ids) ? local_assigns[:mentioned_user_ids] : message.mentions.map(&:user_id) %>
-<% tagged_current_user = local_assigns.key?(:tagged_current_user) ? local_assigns[:tagged_current_user] : mentioned_user_ids.include?(chat_current_user_id.to_s) %>
+<%# locals: (message:, author_name: nil, mentioned_user_ids: nil, tagged_current_user: nil) %>
+<% author_name = author_name || chat_user_name(message.user_id) %>
+<% mentioned_user_ids = mentioned_user_ids || message.mentions.map(&:user_id) %>
+<% tagged_current_user = tagged_current_user.nil? ? mentioned_user_ids.include?(chat_current_user_id.to_s) : tagged_current_user %>
 <article class="mb-message<%= " mb-message--mention" if tagged_current_user %>"
          id="message-<%= message.id %>"
          data-controller="message-board--mention"
